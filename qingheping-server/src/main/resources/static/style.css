@@ -1830,3 +1830,54 @@ input[type=range].range::-webkit-slider-thumb{-webkit-appearance:none;width:16px
 .ai-send .ic{width:17px;height:17px}
 .qa-bubble ul{margin:2px 0;padding-left:18px}
 .qa-bubble p{margin:0 0 4px}
+
+/* 工作人员端布局（分页 + 页签 + 折叠） */
+.ww-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;margin-top:18px;align-items:start}
+.ww-side{display:flex;flex-direction:column;gap:16px;position:sticky;top:12px}
+.ww-work{overflow:hidden}
+.ww-tabs{display:flex;align-items:center;gap:6px;padding:12px 16px 0;border-bottom:1px solid var(--line-2)}
+.ww-tabs>button{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 14px;border:none;background:transparent;font-size:14.5px;font-weight:650;color:var(--t3);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.ww-tabs>button .ic{width:16px;height:16px}
+.ww-tabs>button em{font-style:normal;font-size:11.5px;min-width:22px;height:20px;padding:0 7px;border-radius:999px;background:var(--line-2);color:var(--t2);display:inline-grid;place-items:center}
+.ww-tabs>button em.warn{background:#FFF1DC;color:#B96A00}
+.ww-tabs>button.on{color:var(--teal-d);border-bottom-color:var(--teal)}
+.ww-tabs>button.on em{background:var(--teal-l);color:var(--teal-d)}
+.ww-tabs-r{margin-left:auto;padding-bottom:6px}
+.ww-comsel{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:10px;color:var(--t2);font-size:12.5px;background:#fff}
+.ww-comsel .ic{width:15px;height:15px}
+.ww-comsel select{border:none;background:transparent;font:inherit;color:var(--t1);outline:none;cursor:pointer}
+.ww-subbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px 2px}
+.ww-subnote{font-size:12px;color:var(--t3)}
+.ww-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px 2px;font-size:12px;color:var(--t3)}
+.ww-pager>div{display:flex;gap:6px}
+.ww-pager button{min-width:30px;height:30px;padding:0 8px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:12.5px;color:var(--t2);cursor:pointer;display:inline-grid;place-items:center}
+.ww-pager button .ic{width:14px;height:14px}
+.ww-pager button.on{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:650}
+.ww-pager button:disabled{opacity:.4;cursor:default}
+.ww-evals{display:flex;flex-direction:column;gap:8px}
+.ww-ev{padding:0;border:1px solid #F1E6D2;border-radius:12px;background:#FFFCF7;overflow:hidden}
+.ww-ev.open{border-color:#EBCF9E;box-shadow:0 6px 18px rgba(185,106,0,.07)}
+.ww-ev-head{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}
+.ww-ev-head:hover{background:#FFF7EA}
+.ww-ev-chev{flex:none;width:22px;height:22px;display:grid;place-items:center;color:var(--t3);transition:transform .18s}
+.ww-ev-chev .ic{width:15px;height:15px}
+.ww-ev.open .ww-ev-chev{transform:rotate(90deg);color:var(--teal-d)}
+.ww-ev-sum{flex:1;min-width:0}
+.ww-ev-sum .ww-row-top{margin:0 0 4px}
+.ww-ev-sum>b{display:block;font-size:13.5px;color:var(--t1)}
+.ww-ev-line{display:block;font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.ww-ev-head .ww-ev-act{display:flex;gap:6px;flex:none;margin:0}
+.ww-ev-head .ww-ev-act .btn{width:auto;height:30px;padding:0 10px}
+.ww-ev-body{padding:0 14px 13px 46px}
+.ww-ev-body>p{font-size:12.5px;line-height:1.75;color:var(--t2);margin:0}
+.ww-coms2{display:flex;flex-direction:column;gap:6px;padding-top:4px}
+.ww-com2{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;background:#fff;cursor:pointer;text-align:left}
+.ww-com2:hover{border-color:var(--teal-m)}
+.ww-com2.on{border-color:var(--teal);background:var(--teal-l)}
+.ww-com2>b{font-size:13px;color:var(--t1)}
+.ww-com2 .n{font-size:11px;color:var(--t3);white-space:nowrap}
+.ww-com2 .n em{font-style:normal;font-weight:700;font-size:13px;color:var(--t1);margin-right:2px}
+.ww-com2 .n.care em{color:#D6457A}
+.ww-com2 .n.zero{opacity:.45}
+.ww-flow{margin-top:12px}
+@media (max-width:1100px){.ww-layout{grid-template-columns:1fr}.ww-side{position:static}}

@@ -2955,7 +2955,7 @@ function renderWorker() {
     { tone: 'sky', ic: 'tool', v: allOrders.filter(o => o.status === '办理中').length, l: '办理中', h: '现场处置并拍照办结' },
     { tone: 'rose', ic: 'users', v: careOpen, l: '关爱优先', h: '独居老人 / 留守儿童 / 残疾人' }
   ].map(k => `<div class="ww-stat"><span class="si ${k.tone}">${ic(k.ic)}</span><div><b>${k.v}</b><span>${k.l}</span><i>${k.h}</i></div></div>`).join('');
-  const rows = list.map(o => {
+  const rows = (w.tab === 'eval' ? [] : list.slice(((Math.min(w.pg || 1, Math.max(1, Math.ceil(list.length / 6)))) - 1) * 6, (Math.min(w.pg || 1, Math.max(1, Math.ceil(list.length / 6)))) * 6)).map(o => {
     const it = IND_MAP[o.ind] || { code: o.ind, name: '' };
     const rem = liveRemaining(o);
     const isOpen = o.status === '待响应' || o.status === '办理中';
@@ -2978,19 +2978,35 @@ function renderWorker() {
       <div class="ww-row-act">${btn}<button type="button" class="btn btn-ghost btn-sm" data-w-view="${o.id}">查看详情</button></div>
     </div>`;
   }).join('');
-  const evRows = evList.map(e => {
+  const PER = 6;
+  const tab = w.tab === 'eval' ? 'eval' : 'orders';
+  const pages = n => Math.max(1, Math.ceil(n / PER));
+  const curPage = Math.min(w.pg || 1, pages(tab === 'eval' ? evList.length : list.length));
+  const slice = arr => arr.slice((curPage - 1) * PER, curPage * PER);
+  const pager = total => {
+    const n = pages(total); if (n <= 1) return `<div class="ww-pager"><span>共 ${total} 条</span></div>`;
+    const btns = [];
+    for (let k = 1; k <= n; k++) btns.push(`<button type="button" data-w-pg="${k}" class="${k === curPage ? 'on' : ''}">${k}</button>`);
+    return `<div class="ww-pager"><span>共 ${total} 条 · 第 ${curPage} / ${n} 页</span><div><button type="button" data-w-pg="${curPage - 1}" ${curPage <= 1 ? 'disabled' : ''}>${ic('chevron-left')}</button>${btns.join('')}<button type="button" data-w-pg="${curPage + 1}" ${curPage >= n ? 'disabled' : ''}>${ic('chevron-right')}</button></div></div>`;
+  };
+  const evRows = slice(evList).map(e => {
     const it = IND_MAP[e.ind] || { code: e.ind, name: '' }, cm = COM_MAP[e.cid] || {};
-    const aiLine = (e.ai || '').replace(/[，；]?建议人工复核$/, '') + '。' + (e.suggest || '');
-    return `<div class="ww-ev">
-      <div class="ww-ev-top">
-        <div class="ww-row-top"><span class="tag tag-teal">${esc(cm.short || '')}社区</span><code>${e.id}</code>${statusTag(e.status)}<span class="tag tag-gray">${it.code} ${esc(it.name)}</span>${moodChips(e.mood)}</div>
+    const aiLine = (e.ai || '').replace(/[，；]?建议人工复核$/, '').replace(/。+$/, '') + '。' + (e.suggest || '');
+    const open = w.evOpen === e.id;
+    return `<div class="ww-ev ${open ? 'open' : ''}">
+      <div class="ww-ev-head" data-w-evtoggle="${e.id}">
+        <span class="ww-ev-chev">${ic('chevron-right')}</span>
+        <div class="ww-ev-sum">
+          <div class="ww-row-top"><span class="tag tag-teal">${esc(cm.short || '')}社区</span><code>${e.id}</code>${statusTag(e.status)}<span class="tag tag-gray">${it.code} ${esc(it.name)}</span>${moodChips(e.mood)}</div>
+          <b>${esc(e.loc)}</b>
+          ${open ? '' : `<span class="ww-ev-line">${esc(e.text)}</span>`}
+        </div>
         <div class="ww-ev-act">
-          <button type="button" class="btn btn-outline btn-sm" data-w-eval="${e.id}">${ic('eye')}查看原文</button>
-          <button type="button" class="btn btn-primary btn-sm" data-w-verify="${e.id}">${ic('check')}核实并转工单</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-w-eval="${e.id}">${ic('eye')}原文</button>
+          <button type="button" class="btn btn-primary btn-sm" data-w-verify="${e.id}">${ic('check')}核实转工单</button>
         </div>
       </div>
-      <div class="ww-ev-main"><b>${esc(e.loc)}</b><p>${esc(e.text)}</p></div>
-      <div class="ww-ev-ai">${ic('sparkles')}<span>${esc(aiLine)}</span></div>
+      ${open ? `<div class="ww-ev-body"><p>${esc(e.text)}</p><div class="ww-ev-ai">${ic('sparkles')}<span>${esc(aiLine)}</span></div></div>` : ''}
     </div>`;
   }).join('');
   /* 各社区待办分布 */
@@ -2999,9 +3015,9 @@ function renderWorker() {
     const open = os.filter(o => o.status === '待响应' || o.status === '办理中').length;
     const care = os.filter(o => o.careNote && o.status !== '已办结').length;
     const ev = pendingWorkerEvals().filter(e => e.cid === id).length;
-    return `<button type="button" class="ww-com ${w.cid === id ? 'on' : ''}" data-w-com="${id}">
-      <b>${esc(c.short)}社区</b><span>${c.street || ''}</span>
-      <div class="ww-com-n"><em>${open}</em>处置中<em>${ev}</em>待核实${care ? `<em class="care">${care}</em>关爱` : ''}</div>
+    return `<button type="button" class="ww-com2 ${w.cid === id ? 'on' : ''}" data-w-com="${id}">
+      <b>${esc(c.short)}社区</b>
+      <span class="n"><em>${open}</em>处置中</span><span class="n"><em>${ev}</em>待核实</span><span class="n ${care ? 'care' : 'zero'}"><em>${care}</em>关爱</span>
     </button>`;
   }).join('');
   const recent = allOrders.slice().sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).slice(0, 4)
@@ -3017,41 +3033,41 @@ function renderWorker() {
 
   <div class="ww-stats">${stats}</div>
 
-  <div class="card ww-card" id="wwDist" style="margin-top:18px">
-    <div class="card-h"><div><div class="card-title">各社区待办分布</div><div class="card-sub">点击社区只看该社区的上报与工单，再次点击取消筛选</div></div>${w.cid ? `<button type="button" class="btn btn-ghost btn-sm" data-w-com="">${ic('x')}取消筛选</button>` : ''}</div>
-    <div class="card-b ww-coms">${dist}</div>
-  </div>
-
-  <div class="ww-cols" style="margin-top:18px">
-    <div class="ww-col">
-      <div class="card ww-card ww-grow" id="wwOrders">
-        <div class="card-h">
-          <div><div class="card-title">${w.cid ? esc(COM_MAP[w.cid].short) + '社区工单' : '全区工单'}</div><div class="card-sub">关爱优先、紧急优先排序 · 共 ${byCom.length} 单 · 与总评端工单中心实时同步</div></div>
-          <div class="seg ww-filters">${filters.map(f => `<button type="button" data-w-filter="${f}" class="${w.filter === f ? 'on' : ''}">${f} ${fcnt(f)}</button>`).join('')}</div>
-        </div>
-        <div class="card-b ww-rows">
-          <div class="ww-rows-list">${rows || '<div class="rw-empty">当前筛选下暂无工单</div>'}</div>
-          <div class="ww-flow">
-            <div class="ww-flow-steps"><span><i>1</i>核实转办</span><em></em><span><i>2</i>接单响应</span><em></em><span><i>3</i>拍照办结</span><em></em><span><i>4</i>居民复评</span><em></em><span><i>5</i>回写社区总评</span></div>
-            <b>闭环处置流程 · 社区端可实时查看本社区进度</b>
-          </div>
+  <div class="ww-layout">
+    <div class="card ww-card ww-work" id="wwWork">
+      <div class="ww-tabs">
+        <button type="button" data-w-tab="orders" class="${tab === 'orders' ? 'on' : ''}">${ic('clip')}工单处置<em>${byCom.filter(o => o.status !== '已办结').length}</em></button>
+        <button type="button" data-w-tab="eval" class="${tab === 'eval' ? 'on' : ''}">${ic('msg')}待核实上报<em class="${evList.length ? 'warn' : ''}">${evList.length}</em></button>
+        <div class="ww-tabs-r">
+          <label class="ww-comsel">${ic('building')}<select data-w-comsel>${['', ...COM_ORDER].map(id => `<option value="${id}" ${w.cid === id ? 'selected' : ''}>${id ? esc(COM_MAP[id].short) + '社区' : '全部社区'}</option>`).join('')}</select></label>
         </div>
       </div>
-      <div class="card ww-card" id="wwEvalCard">
-        <div class="card-h">
-          <div><div class="card-title">待核实的居民上报</div><div class="card-sub">来自${w.cid ? esc(COM_MAP[w.cid].short) + '社区' : '全部社区'} · 核实成立后转工单</div></div>
-          <span class="tag ${evList.length ? 'tag-amber' : 'tag-green'}">${evList.length ? evList.length + ' 条待核实' : '已全部核实'}</span>
-        </div>
-        <div class="card-b ww-evals">${evRows || '<div class="rw-empty">暂无待核实的上报</div>'}</div>
+      ${tab === 'orders' ? `
+      <div class="ww-subbar">
+        <div class="seg ww-filters">${filters.map(f => `<button type="button" data-w-filter="${f}" class="${w.filter === f ? 'on' : ''}">${f} ${fcnt(f)}</button>`).join('')}</div>
+        <span class="ww-subnote">关爱优先 → 紧急 → 时限排序 · 与总评端工单中心实时同步</span>
       </div>
+      <div class="card-b ww-rows">
+        <div class="ww-rows-list">${rows || '<div class="rw-empty">当前筛选下暂无工单</div>'}</div>
+        ${pager(list.length)}
+        <div class="ww-flow">
+          <div class="ww-flow-steps"><span><i>1</i>核实转办</span><em></em><span><i>2</i>接单响应</span><em></em><span><i>3</i>拍照办结</span><em></em><span><i>4</i>居民复评</span><em></em><span><i>5</i>回写社区总评</span></div>
+        </div>
+      </div>` : `
+      <div class="ww-subbar"><span class="ww-subnote">来自${w.cid ? esc(COM_MAP[w.cid].short) + '社区' : '全部社区'}的居民上报 · 点击一行展开原文与 AI 建议 · 核实成立后转工单</span></div>
+      <div class="card-b ww-evals">${evRows || '<div class="rw-empty">暂无待核实的上报</div>'}${pager(evList.length)}</div>`}
     </div>
-    <div class="ww-col">
+    <div class="ww-side">
+      <div class="card ww-card" id="wwDist">
+        <div class="card-h"><div><div class="card-title">各社区待办</div><div class="card-sub">点击只看该社区，再点取消</div></div></div>
+        <div class="card-b ww-coms2">${dist}</div>
+      </div>
       <div class="card ww-card" id="wwNotes">
         <div class="card-h"><div><div class="card-title">最新动态</div><div class="card-sub">全区最新工单与关爱提醒</div></div></div>
         <div class="card-b ww-notes">${recent || '<div class="rw-empty">暂无动态</div>'}</div>
       </div>
-      <div class="card ww-card ww-grow" id="wwTips">
-        <div class="card-h"><div><div class="card-title">处置规范与提示</div><div class="card-sub">${esc(me.role)}岗位口径</div></div></div>
+      <div class="card ww-card" id="wwTips">
+        <div class="card-h"><div><div class="card-title">处置规范</div><div class="card-sub">${esc(me.role)}岗位口径</div></div></div>
         <div class="card-b ww-tips">${tips}</div>
       </div>
     </div>
@@ -3311,8 +3327,11 @@ function handleClientClick(e, t, hit) {
     toast(`已切换为 ${x.role} · ${x.name}`);
     return true;
   }
-  const wf = hit('[data-w-filter]'); if (wf) { state.worker.filter = wf.dataset.wFilter; renderWorker(); return true; }
-  const wcm = hit('[data-w-com]'); if (wcm) { const id = wcm.dataset.wCom; state.worker.cid = (!id || state.worker.cid === id) ? '' : id; renderWorker(); return true; }
+  const wf = hit('[data-w-filter]'); if (wf) { state.worker.filter = wf.dataset.wFilter; state.worker.pg = 1; renderWorker(); return true; }
+  const wt = hit('[data-w-tab]'); if (wt) { state.worker.tab = wt.dataset.wTab; state.worker.pg = 1; renderWorker(); return true; }
+  const wpg = hit('[data-w-pg]'); if (wpg) { if (wpg.disabled) return true; state.worker.pg = +wpg.dataset.wPg; renderWorker(); const c = $('#wwWork'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
+  const we = hit('[data-w-evtoggle]'); if (we && !e.target.closest('button')) { const id = we.dataset.wEvtoggle; state.worker.evOpen = state.worker.evOpen === id ? '' : id; renderWorker(); return true; }
+  const wcm = hit('[data-w-com]'); if (wcm) { const id = wcm.dataset.wCom; state.worker.cid = (!id || state.worker.cid === id) ? '' : id; state.worker.pg = 1; renderWorker(); return true; }
   const wa = hit('[data-w-act]');
   if (wa) {
     const o = orders.find(x => x.id === wa.dataset.wId);
@@ -3406,6 +3425,7 @@ function bindEvents() {
   });
   /* 社区端现场照片选择 / 发布活动类别联动封面 */
   $('#content').addEventListener('change', e => {
+    if (e.target.matches('[data-w-comsel]')) { state.worker.cid = e.target.value; state.worker.pg = 1; renderWorker(); return; }
     if (e.target && e.target.id === 'rsPhotoInput') { rsHandleFiles(e.target.files); }
     if (e.target && e.target.id === 'afCat') {
       state.act.cat = e.target.value;
@@ -3425,10 +3445,13 @@ function bindEvents() {
   $('#sideNav').addEventListener('click', e => {
     const item = e.target.closest('.nav-item'); if (!item) return;
     if (item.dataset.page === 'bigscreen') { openBigScreen(); return; }
+    if (item.dataset.page === 'worker' && state.worker) { state.worker.tab = 'orders'; state.worker.pg = 1; }
     if (window.innerWidth <= 820) $('#sidebar').classList.remove('open');
     const rj = item.dataset.rjump, wj = item.dataset.wjump, cj = item.dataset.cjump;
     if (rj || wj || cj) {
-      const home = rj ? 'resident' : cj ? 'cadmin' : 'worker', target = rj || wj || cj;
+      const home = rj ? 'resident' : cj ? 'cadmin' : 'worker';
+      let target = rj || wj || cj;
+      if (wj === 'wwEvalCard') { state.worker.tab = 'eval'; state.worker.pg = 1; target = 'wwWork'; if (state.page === 'worker') renderWorker(); }
       const needNav = state.page !== home;
       if (needNav) navigate(home);
       $$('#sideNav .nav-item').forEach(n => n.classList.toggle('active', n === item));
