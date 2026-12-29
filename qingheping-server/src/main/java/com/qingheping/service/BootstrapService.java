@@ -36,6 +36,7 @@ public class BootstrapService {
     private final SatisfactionRatingRepository ratingRepo;
     private final CommunityScoreService scoreService;
     private final com.qingheping.emotion.EmotionService emotionService;
+    private final NoticeRepository noticeRepo;
 
     public Map<String, Object> bootstrap() {
         Map<String, Object> out = new LinkedHashMap<>();
@@ -58,6 +59,14 @@ public class BootstrapService {
         out.put("adviceMap", config("adviceMap"));
         out.put("reminders", reminderDtos());
         out.put("emotionBoard", emotionService.board());
+        List<Map<String, Object>> notices = new ArrayList<>();
+        for (com.qingheping.entity.Notice n : noticeRepo.findAllByOrderByIdDesc()) {
+            Map<String, Object> nm = new LinkedHashMap<>();
+            nm.put("id", n.getId()); nm.put("cid", n.getCid()); nm.put("title", n.getTitle()); nm.put("content", n.getContent());
+            nm.put("tag", n.getTag()); nm.put("author", n.getAuthor()); nm.put("createdAt", n.getCreatedAt());
+            notices.add(nm);
+        }
+        out.put("notices", notices);
         out.put("activities", activityDtos());
         out.put("ratings", ratingDtos());
         Map<String, Object> board = scoreService.scoreBoard();
@@ -449,6 +458,7 @@ public class BootstrapService {
             m.put("id", r.getId());
             m.put("uid", r.getUid());
             m.put("cid", r.getCid());
+            m.put("excluded", Boolean.TRUE.equals(r.getExcluded()));
             Object scores;
             try {
                 scores = mapper.readTree(r.getScoresJson());

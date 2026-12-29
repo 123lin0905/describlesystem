@@ -84,6 +84,7 @@ public class CommunityScoreService {
         Map<String, Integer> ratingSamples = new HashMap<>();
         for (SatisfactionRating r : ratingRepo.findAll()) {
             String cid = r.getCid();
+            if (Boolean.TRUE.equals(r.getExcluded())) continue;
             if (cid == null || r.getScoresJson() == null || r.getScoresJson().isBlank()) continue;
             JsonNode scores;
             try {

@@ -41,11 +41,8 @@ public class WorkOrderService {
     public Map<String, Object> action(String id, Map<String, Object> body) {
         WorkOrder o = orderRepo.findById(id).orElseThrow(() -> new IllegalArgumentException("工单不存在: " + id));
         String action = body.get("action") == null ? "" : String.valueOf(body.get("action"));
-        /* 数据级权限：社区工作台只能处置本社区工单；居民仅可确认本社区工单办结；区级总评端不受限 */
+        /* 数据级权限：工作人员端统一处置全部社区工单；社区端账号仅可确认本社区工单办结；区级总评端不受限 */
         AuthSession session = AuthContext.require();
-        if (session.isWorker() && !java.util.Objects.equals(session.getCid(), o.getCid())) {
-            throw new ForbiddenException("只能处置本社区的工单");
-        }
         if (session.isResident()) {
             if (!"confirm".equals(action)) throw new ForbiddenException("居民账号仅可确认工单办结");
             if (!java.util.Objects.equals(session.getCid(), o.getCid())) throw new ForbiddenException("只能确认本社区的工单");

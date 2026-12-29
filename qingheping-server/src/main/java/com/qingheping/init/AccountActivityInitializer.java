@@ -117,10 +117,10 @@ public class AccountActivityInitializer implements CommandLineRunner {
             /* 区级总评端不再管理活动、活动发布迁入社区工作台：同步修正旧登录说明；
              * 工作台默认演示账号由网格员陈雪改为社区工作者张敏（可发布本社区活动） */
             boolean staleAdmin = cur.path("admin").path("desc").asText("").contains("与活动");
-            boolean staleWorker = !cur.path("worker").path("desc").asText("").contains("活动")
-                    || !"zhangmin@hhc".equals(cur.path("worker").path("account").asText(""))
-                    || !cur.path("worker").path("sub").asText("").contains("活动发布");
-            if (!legacy && !staleAdmin && !staleWorker) return;
+            /* 三端调整（2026-12）：工作人员端统一受理全部社区；社区端合并居民与社区管理员 */
+            boolean staleWorker = !cur.path("worker").path("desc").asText("").contains("全部社区");
+            boolean staleResident = !cur.path("resident").path("desc").asText("").contains("社区管理员");
+            if (!legacy && !staleAdmin && !staleWorker && !staleResident) return;
             JsonNode root;
             try (InputStream in = new ClassPathResource("seed/seed.json").getInputStream()) {
                 root = mapper.readTree(in);
@@ -132,6 +132,7 @@ public class AccountActivityInitializer implements CommandLineRunner {
                 com.fasterxml.jackson.databind.node.ObjectNode obj = (com.fasterxml.jackson.databind.node.ObjectNode) cur;
                 if (staleAdmin) obj.set("admin", seedClients.get("admin"));
                 if (staleWorker) obj.set("worker", seedClients.get("worker"));
+                if (staleResident) obj.set("resident", seedClients.get("resident"));
                 cfg.setJsonValue(mapper.writeValueAsString(obj));
             }
             configRepo.save(cfg);

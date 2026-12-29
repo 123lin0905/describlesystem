@@ -29,4 +29,8 @@ public class SatisfactionRating {
     /** 提交满意度评价的居民账号 id */
     @Column(name = "uid")
     private Long uid;
+
+    /** 是否不计入社区得分（社区管理员为被评价方，其评价仅留痕不计分） */
+    @Column(name = "excluded")
+    private Boolean excluded;
 }

@@ -52,6 +52,9 @@ public class SatisfactionService {
             r.setUid(uid);
             r.setScoresJson(mapper.writeValueAsString(scores));
             r.setCreatedAt(LocalDateTime.now().format(MIN));
+            /* 社区管理员是被评价方：评价留痕但不计入本社区得分（防自评） */
+            com.qingheping.security.AuthSession sess = com.qingheping.security.AuthContext.get();
+            r.setExcluded(sess != null && sess.isCommunityAdmin());
             ratingRepo.save(r);
             audit.log(updated ? "更新满意度评价" : "提交满意度评价", "社区 " + realCid + " · 记录#" + r.getId(),
                     user == null ? "居民 uid=" + uid : user.getName() + " · 六微指数 " + r.getScoresJson());
@@ -62,6 +65,7 @@ public class SatisfactionService {
             out.put("cid", r.getCid());
             out.put("createdAt", r.getCreatedAt());
             out.put("updated", updated);
+            out.put("excluded", Boolean.TRUE.equals(r.getExcluded()));
             return out;
         } catch (Exception e) {
             throw new IllegalStateException("满意度评价保存失败", e);

@@ -34,4 +34,6 @@ public class AuthSession {
     public boolean isAdmin() { return "admin".equals(role); }
     public boolean isWorker() { return "worker".equals(role); }
     public boolean isResident() { return "resident".equals(role); }
+    /** 社区端中的社区管理员（社区书记 / 社区长）：拥有居民全部功能 + 本社区管理功能 */
+    public boolean isCommunityAdmin() { return isResident() && roleLabel.endsWith("社区管理员"); }
 }

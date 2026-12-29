@@ -31,7 +31,7 @@ public class AuthService {
 
     private static final DateTimeFormatter MIN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final Map<String, String> CLIENT_NAMES = Map.of(
-            "admin", "区级总评端", "worker", "社区工作台", "resident", "社区端");
+            "admin", "区级总评端", "worker", "工作人员端", "resident", "社区端");
 
     private final BootstrapService bootstrap;
     private final AccountRepository accountRepo;
@@ -79,7 +79,7 @@ public class AuthService {
         Account a;
         if ("worker".equals(key)) {
             /* 社区工作台模拟扫码默认进入「社区工作者」岗位（可处置工单并发布本社区活动） */
-            a = accountRepo.findFirstByRoleAndRoleLabelAndEnabledTrueAndBuiltinTrueOrderByIdAsc(key, "社区工作者")
+            a = accountRepo.findFirstByRoleAndRoleLabelAndEnabledTrueAndBuiltinTrueOrderByIdAsc(key, "综合受理员")
                     .orElseGet(() -> accountRepo.findFirstByRoleAndEnabledTrueAndBuiltinTrueOrderByIdAsc(key).orElse(null));
         } else {
             a = accountRepo.findFirstByRoleAndEnabledTrueAndBuiltinTrueOrderByIdAsc(key).orElse(null);
@@ -119,6 +119,7 @@ public class AuthService {
         a.setAvatar(n.substring(0, 1));
         a.setBuiltin(false);
         a.setEnabled(true);
+        a.setVerified(false);
         a.setCreatedAt(LocalDateTime.now().format(MIN));
         accountRepo.save(a);
 
@@ -140,7 +141,7 @@ public class AuthService {
 
     /* ---------- 账号列表（区级总评端组织与权限 / 社区工作台查看报名人） ---------- */
 
-    public Map<String, Object> accounts() {
+    public Map<String, Object> accounts(String onlyCid) {
         Map<String, String> comNames = new LinkedHashMap<>();
         for (Community cm : communityRepo.findAll()) comNames.put(cm.getId(), cm.getName());
 
@@ -151,6 +152,7 @@ public class AuthService {
         counts.put("resident", 0);
         counts.put("builtin", 0);
         for (Account a : accountRepo.findAll(Sort.by(Sort.Direction.DESC, "builtin").and(Sort.by(Sort.Direction.ASC, "id")))) {
+            if (onlyCid != null && !("resident".equals(a.getRole()) && onlyCid.equals(a.getCid()))) continue;
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", a.getId());
             m.put("account", a.getAccount());
@@ -194,6 +196,8 @@ public class AuthService {
         user.put("account", a.getAccount());
         user.put("cid", a.getCid());
         user.put("builtin", a.isBuiltin());
+        user.put("cadmin", session.isCommunityAdmin());
+        user.put("verified", a.getVerified() == null || a.getVerified());
         out.put("user", user);
         return out;
     }

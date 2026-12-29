@@ -33,7 +33,7 @@ const state = {
   qa: { msgs: [], sources: [], cases: [], busy: false },
   act: { form: false, editId: null, cat: '志愿服务', cover: '/media/activities/act-volunteer.jpg' },
   resident: { uid: null, cid: 'hhc', name: '', scene: 'trash', text: '', photos: [], uploading: false, rate: { S1: 4, S2: 4, S3: 4, S4: 3, S5: 3, S6: 4 }, rated: false, seq: 0 },
-  worker: { role: 0, filter: '全部' },
+  worker: { role: 0, filter: '全部', cid: '' },
 };
 
 const PAGE_META = {
@@ -47,22 +47,21 @@ const PAGE_META = {
   qa: { name: '知识问答', group: '分析' },
   settings: { name: '系统设置', group: '系统' },
   resident: { name: '社区首页', group: '社区端' },
-  worker: { name: '社区工作台', group: '社区端 · 工作人员入口' },
+  cadmin: { name: '社区管理', group: '社区端 · 社区管理员' },
+  worker: { name: '全区工单', group: '工作人员端' },
 };
 
 /* ---------- 三客户端配置（CLIENTS 由 boot.js 从后端 /api/bootstrap 加载） ---------- */
 const CLIENT_PAGES = {
   admin: ['dashboard', 'evals', 'workorders', 'indicators', 'community', 'analysis', 'reports', 'qa', 'settings', 'bigscreen'],
-  resident: ['resident'],
+  resident: ['resident', 'cadmin'],
   worker: ['worker']
 };
-function clientOfPage(page) { return page === 'resident' ? 'resident' : page === 'worker' ? 'worker' : 'admin'; }
+function clientOfPage(page) { return (page === 'resident' || page === 'cadmin') ? 'resident' : page === 'worker' ? 'worker' : 'admin'; }
+/* 社区端中的社区管理员（按登录账号判定，拥有居民全部功能 + 本社区管理功能） */
+function isCadmin() { return state.client === 'resident' && !!(state.session && state.session.user && state.session.user.cadmin); }
 function currentUser() {
   const c = CLIENTS[state.client] || CLIENTS.admin;
-  if (state.client === 'worker') {
-    const r = WORKER_ROLES[state.worker.role] || WORKER_ROLES[0];
-    return { name: r.name, role: r.role, avatar: r.name.slice(0, 1) };
-  }
   /* 登录后以数据库账号身份为准（居民 / 管理员） */
   if (state.session && state.session.user && state.session.client === state.client) {
     const u = state.session.user;
@@ -80,12 +79,10 @@ function updateClientFoot() {
   const sf = $('#sideFoot'); if (!sf) return;
   if (state.client === 'resident') {
     const c = COM_MAP[state.resident.cid] || COM_MAP.hhc;
-    sf.innerHTML = `<b><i></i>${esc(c.short)}社区 · 社区端</b><span>本社区综评 ${c.comp.toFixed(1)} 分 · 全区第 ${c.rank}<br>${esc(state.resident.name || '居民')} · 已上报 ${myEvals().length} 条 · 数据与后台同步</span>`;
+    sf.innerHTML = `<b><i></i>${esc(c.short)}社区 · ${isCadmin() ? '社区管理员' : '社区端'}</b><span>本社区综评 ${c.comp.toFixed(1)} 分 · 全区第 ${c.rank}<br>${esc(state.resident.name || '居民')} · 已上报 ${myEvals().length} 条 · 数据与后台同步</span>`;
   } else if (state.client === 'worker') {
-    const role = wRole();
-    const cm = COM_MAP[workerCid()] || COM_MAP.hhc;
-    const done = role.patrol.filter(p => p.ok).length;
-    sf.innerHTML = `<b><i></i>${esc(cm.short)}社区 · 工作台</b><span>${esc(role.name)} · ${esc(role.role)} · 今日${role.patrolWord} ${done}/${role.patrol.length}<br>工单处置结果实时回写社区总评</span>`;
+    const open = orders.filter(o => o.status !== '已办结').length, care = orders.filter(o => o.careNote && o.status !== '已办结').length;
+    sf.innerHTML = `<b><i></i>工作人员端 · 全区受理</b><span>${esc(currentUser().name)} · ${esc(currentUser().role)}<br>6 个社区未办结 ${open} 单 · 关爱优先 ${care} 单</span>`;
   } else {
     sf.innerHTML = `<b><i></i>区级总评 · 实时汇总</b><span>6 个社区端 · 综合分随业务实时更新<br>客观 55% · 满意度 20%<br>处置 15% · 活动 10%</span>`;
   }
@@ -93,11 +90,11 @@ function updateClientFoot() {
 function applyClient(key) {
   const c = CLIENTS[key] || CLIENTS.admin;
   state.client = c.key;
-  const app = $('#app'); if (app) app.dataset.client = c.key;
+  const app = $('#app'); if (app) { app.dataset.client = c.key; app.dataset.cadmin = isCadmin() ? '1' : ''; }
   const bs = $('#brandSub');
   if (bs) {
     if (c.key === 'resident') { const cm = COM_MAP[state.resident.cid] || COM_MAP.hhc; bs.textContent = `${cm.short}社区 · 社区端`; }
-    else if (c.key === 'worker') { const cm = COM_MAP[workerCid()] || COM_MAP.hhc; bs.textContent = `${cm.short}社区 · 工作台`; }
+    else if (c.key === 'worker') bs.textContent = '工作人员端 · 全区统一受理';
     else bs.textContent = '区级总评 · 青禾评';
   }
   syncClientUser();
@@ -284,6 +281,7 @@ function navigate(page, opt = {}) {
   if (page === 'settings') renderSettings(state.setTab);
   if (page === 'resident') renderResident();
   if (page === 'worker') renderWorker();
+  if (page === 'cadmin') renderCadmin();
 }
 
 /* ==========================================================================
@@ -1072,8 +1070,10 @@ function renderCommunity() {
         </div>
       </div>
     </div>
-    <div class="card mt-20 mood-card" id="comMood"></div>`;
+    <div class="card mt-20 mood-card" id="comMood"></div>
+    <div class="card mt-20" id="comRectify"><div class="card-b"><div class="empty">正在加载整改任务…</div></div></div>`;
   renderComMood(c.id);
+  renderDistrictRectify(c.id);
 }
 
 /* ==========================================================================
@@ -1141,6 +1141,224 @@ function renderComMood(cid) {
   };
   draw();
   apiSend('GET', '/api/emotion/board').then(res => { EMOTION_BOARD = res; if (state.com === cid) draw(); }).catch(() => {});
+}
+
+/* ==========================================================================
+   社区端 · 社区管理（社区管理员，仅本社区）
+   ========================================================================== */
+let NOTICES = BOOT.notices || [];
+function residentNoticesHtml(cid) {
+  const list = NOTICES.filter(n => n.cid === cid).slice(0, 3);
+  if (!list.length) return '';
+  const tone = { '通知': 'tag-sky', '提醒': 'tag-amber', '公示': 'tag-teal' };
+  return `<div class="card rw-card rw-notices" id="rsNotices">
+    <div class="card-h"><div><div class="card-title">社区公告</div><div class="card-sub">由本社区管理员发布</div></div></div>
+    <div class="card-b">${list.map(n => `<div class="rw-notice"><span class="tag ${tone[n.tag] || 'tag-gray'}">${esc(n.tag)}</span><div><b>${esc(n.title)}</b><p>${esc(n.content)}</p><em>${esc(n.author || '')} · ${esc((n.createdAt || '').slice(5))}</em></div></div>`).join('')}</div>
+  </div>`;
+}
+function loadCadmin(force) {
+  if (state.cadminData && !force) return Promise.resolve(state.cadminData);
+  return apiSend('GET', '/api/cadmin/overview').then(d => (state.cadminData = d));
+}
+function cmField(label, html) { return `<label class="cm-field"><span>${label}</span>${html}</label>`; }
+function renderCadmin() {
+  const el = $('#cadminRoot'); if (!el) return;
+  if (!isCadmin()) { el.innerHTML = `<div class="empty">${ic('shield')}仅社区管理员账号可使用社区管理功能</div>`; return; }
+  if (!state.cadminData) { el.innerHTML = `<div class="empty">${ic('refresh')}正在加载本社区管理数据…</div>`; loadCadmin(true).then(renderCadmin).catch(err => { el.innerHTML = `<div class="empty">${ic('alert')}加载失败：${esc(err.message)}</div>`; }); return; }
+  const d = state.cadminData, cid = d.cid, c = COM_MAP[cid] || COMMUNITIES[0];
+  const parts = (c.live && c.live.parts) || null;
+  const weak = weakInds(c, 3);
+  const ui = state.cm || (state.cm = {});
+  /* 1 治理看板 */
+  const sorted = INDICATORS.map(it => ({ ...it, score: c.ind[it.code], mean: +indMean(it.code).toFixed(1) })).sort((a, b) => a.score - b.score);
+  const bars = sorted.map(it => {
+    const low = it.score <= it.mean - 2, high = it.score >= it.mean + 2;
+    const col = low ? 'linear-gradient(90deg,#F6A58E,#EF6A4C)' : high ? 'linear-gradient(90deg,#5AD4C3,#0E9E8C)' : 'linear-gradient(90deg,#9CC8F9,#5B9BF8)';
+    return `<div class="bar-row ${low ? 'low' : high ? 'high' : ''}"><span class="bn"><code>${it.code}</code>${it.name}</span><div class="bar-track"><i style="width:${it.score}%;background:${col}"></i><span class="mean" style="left:${it.mean}%" title="区均 ${it.mean}"></span></div><b>${it.score}</b></div>`;
+  }).join('');
+  const board = `<div class="cm-board">
+    <div class="card cm-score">
+      <div class="card-b">
+        <div class="cm-score-top"><div><span>${esc(c.short)}社区 · 综合得分</span><b>${c.comp.toFixed(1)}<small>分</small></b><em>${c.grade} · 全区第 ${c.rank} / 6</em></div>${gradeTag(c.grade)}</div>
+        <div class="cm-parts">
+          <div><span>客观本底 55%</span><b>${c.obj.toFixed(1)}</b><i>区均 ${AVG.obj.toFixed(1)}</i></div>
+          <div><span>居民满意度 20%</span><b>${c.sat.toFixed(1)}</b><i>区均 ${AVG.sat.toFixed(1)}</i></div>
+          <div><span>处置响应 15%</span><b>${(parts ? parts.handle.score : 85).toFixed(1)}</b><i>${parts ? esc(parts.handle.label) : ''}</i></div>
+          <div><span>活动参与 10%</span><b>${(parts ? parts.act.score : 60).toFixed(1)}</b><i>${parts ? esc(parts.act.label) : ''}</i></div>
+        </div>
+        <div class="cm-weak">${weak.map((w, i) => `<div class="issue"><span class="no">${i + 1}</span><div class="issue-body"><h4>${w.code} ${w.name}<span class="tag tag-gray">权重 ${w.weight} 分</span></h4><p>得分 ${w.score}，低于区均 ${Math.abs(w.gap)} 分。${esc(ADVICE_MAP[w.code] || '')}</p></div></div>`).join('')}</div>
+        <div class="notice mt-12">${ic('shield', 'ic-16')}<div>社区是被评价方：本页只能查看得分，不能修改。客观数据请在「数据填报」提交，由区级总评端审核后折算。</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-h"><div><div class="card-title">16 项客观指标 · 本社区 vs 区均</div><div class="card-sub">按得分升序 · 橙色竖线为区均</div></div></div><div class="card-b"><div class="bars">${bars}</div></div></div>
+  </div>`;
+  /* 2 整改任务 */
+  const stTag = { '待反馈': 'tag-amber', '已反馈': 'tag-sky', '已确认': 'tag-green', '退回': 'tag-coral' };
+  const tasks = d.tasks.map(t => `<div class="cm-task">
+      <div class="cm-task-h"><span class="tag ${stTag[t.status] || 'tag-gray'}">${esc(t.status)}</span>${t.ind ? `<span class="tag tag-gray">${esc(t.ind)} ${esc(t.indName)}</span>` : ''}<b>${esc(t.title)}</b><em>${t.status === '已确认' ? '已完成' : (t.daysLeft >= 0 ? `剩 ${t.daysLeft} 天 · ` : `已逾期 ${-t.daysLeft} 天 · `) + '截止 ' + esc(t.deadline)}</em></div>
+      <p>${esc(t.content)}</p>
+      <div class="cm-meta">区级总评端 ${esc(t.createdBy || '')} 下发于 ${esc(t.createdAt || '')}</div>
+      ${t.feedback ? `<div class="cm-fb">${ic('check')}<div><b>本社区反馈 · ${esc(t.feedbackBy || '')} ${esc((t.feedbackAt || '').slice(5))}</b><span>${esc(t.feedback)}</span>${t.reviewNote ? `<i>总评端意见：${esc(t.reviewNote)}</i>` : ''}</div></div>` : ''}
+      ${t.status !== '已确认' ? (ui.fbTask === t.id
+        ? `<div class="cm-form"><textarea id="cmFb" maxlength="800" placeholder="写明整改措施、完成情况和佐证材料…">${esc(t.feedback || '')}</textarea><div class="cm-acts"><button type="button" class="btn btn-ghost btn-sm" data-cm="fb-cancel">取消</button><button type="button" class="btn btn-primary btn-sm" data-cm="fb-save" data-id="${t.id}">${ic('send')}提交反馈</button></div></div>`
+        : `<div class="cm-acts"><button type="button" class="btn btn-outline btn-sm" data-cm="fb-open" data-id="${t.id}">${ic('edit')}${t.feedback ? '修改反馈' : '提交整改反馈'}</button></div>`) : ''}
+    </div>`).join('') || '<div class="rw-empty">区级总评端暂未下发整改任务</div>';
+  /* 3 诉求跟踪（本社区上报与工单，处置由工作人员端负责） */
+  const myEv = evals.filter(e => e.cid === cid).slice(0, 8);
+  const reqRows = myEv.map(e => {
+    const o = e.order ? orders.find(x => x.id === e.order) : null;
+    const st = o ? o.status : e.status;
+    const canUrge = o && o.status !== '已办结';
+    return `<div class="cm-req"><div class="cm-req-main"><b>${esc(e.loc)}</b><span>${esc(e.time.slice(5))} · ${esc(e.reporter || '居民')} · ${esc((IND_MAP[e.ind] || {}).name || e.ind)}</span></div>
+      <div class="cm-req-tags">${statusTag(st)}${moodChips(e.mood)}${o && o.careNote ? `<span class="tag mood-care">${ic('users')}关爱优先</span>` : ''}</div>
+      <div class="cm-req-who">${o ? `${esc(o.id)} · 责任人 ${esc(o.owner || '')}` : '等待工作人员端核实'}</div>
+      <div>${canUrge ? `<button type="button" class="btn btn-outline btn-sm" data-cm="urge" data-id="${o.id}">${ic('bell')}催办</button>` : ''}</div></div>`;
+  }).join('') || '<div class="rw-empty">本社区暂无居民上报</div>';
+  /* 4 关爱台账 */
+  const careRows = d.care.map(r => `<tr>
+      <td><b>${esc(r.name)}</b>${r.level === '重点' ? ' <span class="tag tag-coral">重点</span>' : ''}<div class="cm-sub">${esc(r.address || '')}</div></td>
+      <td><span class="tag mood-care">${ic('users')}${esc(r.group)}</span><div class="cm-sub">${esc(r.source || '')}</div></td>
+      <td>${esc(r.note || '')}</td>
+      <td>${r.lastVisit ? `${esc(r.lastVisit.slice(5))}<div class="cm-sub">${esc(r.lastVisitNote || '')}</div>` : '<span class="muted">未巡访</span>'}</td>
+      <td>${!r.lastVisit ? '<span class="tag tag-amber">待首访</span>' : r.overdue ? `<span class="tag tag-coral">超 ${r.visitCycle} 天未访</span>` : `<span class="tag tag-green">按周期</span>`}<div class="cm-sub">累计 ${r.visitCount} 次</div></td>
+      <td>${ui.visit === r.id
+        ? `<div class="cm-inline"><input id="cmVisit" maxlength="300" placeholder="巡访情况"><button type="button" class="btn btn-primary btn-sm" data-cm="visit-save" data-id="${r.id}">保存</button></div>`
+        : `<button type="button" class="btn btn-outline btn-sm" data-cm="visit-open" data-id="${r.id}">${ic('check')}记录巡访</button>`}</td>
+    </tr>`).join('');
+  const leads = d.careLeads.map(l => `<div class="cm-lead"><span class="tag mood-care">${ic('users')}${esc(l.careTags.join('、') || l.emotion)}</span><div><b>${esc(l.loc)}</b><span>${esc(l.text)}</span><em>${esc(l.time.slice(5))} · 情绪「${esc(l.emotion)}」${l.level} · ${l.order ? esc(l.order) : '待核实'}</em></div><button type="button" class="btn btn-primary btn-sm" data-cm="lead" data-id="${esc(l.evalId)}" data-group="${esc(l.careTags[0] || '困境家庭')}" data-loc="${esc(l.loc)}">${ic('plus')}建档</button></div>`).join('');
+  const careForm = ui.careForm ? `<div class="cm-form cm-grid">
+      ${cmField('称呼（脱敏）', `<input id="cmCareName" maxlength="40" placeholder="如 王婆婆" value="${esc(ui.careName || '')}">`)}
+      ${cmField('类别', `<select id="cmCareGroup">${['独居老人', '留守儿童', '残疾人', '困境家庭', '孕婴家庭'].map(g => `<option ${g === ui.careGroup ? 'selected' : ''}>${g}</option>`).join('')}</select>`)}
+      ${cmField('住址', `<input id="cmCareAddr" maxlength="120" value="${esc(ui.careAddr || '')}">`)}
+      ${cmField('关爱等级', `<select id="cmCareLevel"><option>重点</option><option>一般</option></select>`)}
+      ${cmField('巡访周期（天）', `<input id="cmCareCycle" type="number" min="1" max="90" value="7">`)}
+      ${cmField('情况说明', `<input id="cmCareNote" maxlength="300" placeholder="身体、家庭、需求">`)}
+      <div class="cm-acts" style="grid-column:1/-1"><button type="button" class="btn btn-ghost btn-sm" data-cm="care-cancel">取消</button><button type="button" class="btn btn-primary btn-sm" data-cm="care-save">${ic('check')}保存建档</button></div>
+    </div>` : '';
+  /* 5 公告 */
+  const noticeList = d.notices.map(n => `<div class="rw-notice"><span class="tag tag-gray">${esc(n.tag)}</span><div><b>${esc(n.title)}</b><p>${esc(n.content)}</p><em>${esc(n.author || '')} · ${esc(n.createdAt || '')}</em></div><button type="button" class="btn btn-ghost btn-sm" data-cm="notice-del" data-id="${n.id}">撤回</button></div>`).join('') || '<div class="rw-empty">暂未发布公告</div>';
+  const noticeForm = `<div class="cm-form cm-grid">
+      ${cmField('类型', `<select id="cmNTag"><option>通知</option><option>提醒</option><option>公示</option></select>`)}
+      ${cmField('标题', `<input id="cmNTitle" maxlength="60" placeholder="公告标题">`)}
+      ${cmField('内容', `<textarea id="cmNContent" maxlength="600" placeholder="公告内容，本社区居民在社区端首页可见"></textarea>`)}
+      <div class="cm-acts" style="grid-column:1/-1"><button type="button" class="btn btn-primary btn-sm" data-cm="notice-save">${ic('send')}发布公告</button></div>
+    </div>`;
+  /* 6 数据填报 */
+  const repByInd = {};
+  d.reports.forEach(r => { if (!repByInd[r.ind]) repByInd[r.ind] = r; });
+  const rstTag = { '待审核': 'tag-amber', '已采纳': 'tag-green', '退回': 'tag-coral' };
+  const repRows = INDICATORS.map(it => {
+    const r = repByInd[it.code];
+    const editing = ui.rep === it.code;
+    return `<tr><td><code>${it.code}</code> ${esc(it.name)}<div class="cm-sub">${esc(it.obs || '')}</div></td>
+      <td class="num">${c.ind[it.code]}</td>
+      <td>${r ? `<span class="tag ${rstTag[r.status] || 'tag-gray'}">${esc(r.status)}</span><div class="cm-sub">${esc(r.rawValue)}${r.adoptedScore != null ? ` · 核定 ${r.adoptedScore}` : ''}${r.reviewNote ? ' · ' + esc(r.reviewNote) : ''}</div>` : '<span class="muted">未填报</span>'}</td>
+      <td>${editing
+        ? `<div class="cm-inline col"><input id="cmRepRaw" maxlength="200" placeholder="原始数据，如 18/20 个小区完成"><input id="cmRepSelf" type="number" min="0" max="100" placeholder="自评分（参考）"><input id="cmRepEv" maxlength="300" placeholder="佐证材料"><div><button type="button" class="btn btn-ghost btn-sm" data-cm="rep-cancel">取消</button><button type="button" class="btn btn-primary btn-sm" data-cm="rep-save" data-id="${it.code}">提交审核</button></div></div>`
+        : (r && r.status === '待审核' ? '<span class="muted">等待区级审核</span>' : `<button type="button" class="btn btn-outline btn-sm" data-cm="rep-open" data-id="${it.code}">${ic('edit')}填报</button>`)}</td></tr>`;
+  }).join('');
+  /* 7 居民管理 */
+  const resRows = d.residents.map(r => `<tr><td><b>${esc(r.name)}</b>${r.admin ? ' <span class="tag tag-teal">管理员</span>' : ''}<div class="cm-sub">${esc(r.phone)}</div></td>
+      <td>${esc(r.createdAt || '')}</td><td>${esc(r.lastLoginAt || '—')}</td><td class="num">${r.reports}</td><td>${r.rated ? '已评价' : '—'}</td>
+      <td>${r.admin ? '' : r.verified ? `<span class="tag tag-green">已核验</span> <button type="button" class="btn-text" data-cm="verify" data-id="${r.id}" data-v="0">撤销</button>` : `<button type="button" class="btn btn-primary btn-sm" data-cm="verify" data-id="${r.id}" data-v="1">核验入驻</button>`}</td></tr>`).join('');
+
+  const pendTasks = d.tasks.filter(t => t.status === '待反馈' || t.status === '退回').length;
+  const overdueCare = d.care.filter(r => r.overdue).length;
+  el.innerHTML = `
+  <div class="cm-kpis">
+    <div><span>${ic('flag')}待反馈整改任务</span><b>${pendTasks}</b></div>
+    <div><span>${ic('clip')}本社区未办结诉求</span><b>${orders.filter(o => o.cid === cid && o.status !== '已办结').length + evals.filter(e => e.cid === cid && !e.order && (e.status === '待立案' || e.status === '待复核')).length}</b></div>
+    <div><span>${ic('users')}关爱对象 / 待巡访</span><b>${d.care.length}<small> / ${overdueCare}</small></b></div>
+    <div><span>${ic('alert')}待建档关爱线索</span><b>${d.careLeads.length}</b></div>
+  </div>
+  ${board}
+  <div class="card mt-20" id="cmTasks"><div class="card-h"><div><div class="card-title">整改任务</div><div class="card-sub">区级总评端按短板下发 · 社区提交整改反馈 · 总评端确认后结案</div></div></div><div class="card-b cm-tasks">${tasks}</div></div>
+  <div class="card mt-20" id="cmOrders"><div class="card-h"><div><div class="card-title">诉求跟踪</div><div class="card-sub">本社区居民上报与工单进度 · 处置由工作人员端负责，社区可催办</div></div></div><div class="card-b cm-reqs">${reqRows}</div></div>
+  <div class="card mt-20" id="cmCare"><div class="card-h"><div><div class="card-title">特殊群体关爱台账</div><div class="card-sub">独居老人、留守儿童、残疾人等 · 按周期巡访 · 依据条例第二十七条与“十四五”规划 34 条</div></div><button type="button" class="btn btn-primary btn-sm" data-cm="care-open">${ic('plus')}手动建档</button></div>
+    <div class="card-b">
+      ${leads ? `<div class="cm-leads"><div class="cm-leads-h">${ic('sparkles')}从居民上报中识别出的关爱线索（${d.careLeads.length} 条待建档）</div>${leads}</div>` : ''}
+      ${careForm}
+      <table class="tbl cm-tbl"><thead><tr><th>对象</th><th>类别</th><th>情况</th><th>最近巡访</th><th>巡访状态</th><th></th></tr></thead><tbody>${careRows || '<tr><td colspan="6" class="muted">暂无关爱对象</td></tr>'}</tbody></table>
+    </div></div>
+  <div class="card mt-20" id="cmNotice"><div class="card-h"><div><div class="card-title">社区公告</div><div class="card-sub">发布后本社区居民在社区端首页可见</div></div></div><div class="card-b cm-notice">${noticeForm}<div class="cm-notice-list">${noticeList}</div></div></div>
+  ${workerActivitiesHtml()}
+  <div class="card mt-20" id="cmReport"><div class="card-h"><div><div class="card-title">客观数据填报</div><div class="card-sub">按采集模板填报 16 项指标原始数据 · 提交区级总评端审核，采纳后才写入得分（社区不能自行改分）</div></div></div>
+    <div class="card-b"><table class="tbl cm-tbl"><thead><tr><th style="width:36%">指标与观测点</th><th class="num">当前得分</th><th>最近填报</th><th>操作</th></tr></thead><tbody>${repRows}</tbody></table></div></div>
+  <div class="card mt-20" id="cmResidents"><div class="card-h"><div><div class="card-title">居民管理</div><div class="card-sub">本社区注册居民 · 核验入驻身份 · 手机号已脱敏</div></div></div>
+    <div class="card-b"><table class="tbl cm-tbl"><thead><tr><th>居民</th><th>注册时间</th><th>最近登录</th><th class="num">上报</th><th>满意度</th><th>入驻核验</th></tr></thead><tbody>${resRows}</tbody></table></div></div>`;
+  updateClientFoot();
+}
+function cadminClick(t, hit) {
+  const b = hit('[data-cm]'); if (!b) return false;
+  const act = b.dataset.cm, id = b.dataset.id, ui = state.cm || (state.cm = {});
+  const val = sel => (($(sel) || {}).value || '').trim();
+  const done = (msg, d) => loadCadmin(true).then(() => { renderCadmin(); if (msg) toast(msg); });
+  const fail = err => toast('操作失败：' + err.message, { warn: true });
+  if (act === 'fb-open') { ui.fbTask = +id; renderCadmin(); }
+  else if (act === 'fb-cancel') { ui.fbTask = null; renderCadmin(); }
+  else if (act === 'fb-save') apiSend('POST', `/api/cadmin/tasks/${id}/feedback`, { feedback: val('#cmFb') }).then(() => { ui.fbTask = null; return done('整改反馈已提交，等待区级总评端确认'); }).catch(fail);
+  else if (act === 'urge') apiSend('POST', `/api/cadmin/orders/${encodeURIComponent(id)}/urge`, {}).then(r => toast(`已催办 ${r.id}，已通知责任人 ${r.owner}`)).catch(fail);
+  else if (act === 'care-open') { ui.careForm = true; ui.careName = ''; ui.careGroup = '独居老人'; ui.careAddr = ''; ui.careEval = null; renderCadmin(); }
+  else if (act === 'lead') { ui.careForm = true; ui.careName = ''; ui.careGroup = b.dataset.group; ui.careAddr = b.dataset.loc; ui.careEval = id; renderCadmin(); const f = $('#cmCareName'); if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); } }
+  else if (act === 'care-cancel') { ui.careForm = false; renderCadmin(); }
+  else if (act === 'care-save') apiSend('POST', '/api/cadmin/care', { name: val('#cmCareName'), group: val('#cmCareGroup'), address: val('#cmCareAddr'), level: val('#cmCareLevel'), visitCycle: val('#cmCareCycle'), note: val('#cmCareNote'), evalId: ui.careEval || '' }).then(() => { ui.careForm = false; return done('已建档，纳入定期巡访'); }).catch(fail);
+  else if (act === 'visit-open') { ui.visit = +id; renderCadmin(); const f = $('#cmVisit'); if (f) f.focus(); }
+  else if (act === 'visit-save') apiSend('POST', `/api/cadmin/care/${id}/visit`, { note: val('#cmVisit') }).then(() => { ui.visit = null; return done('巡访已记录'); }).catch(fail);
+  else if (act === 'notice-save') apiSend('POST', '/api/cadmin/notices', { tag: val('#cmNTag'), title: val('#cmNTitle'), content: val('#cmNContent') }).then(n => { NOTICES.unshift(n); return done('公告已发布，本社区居民可见'); }).catch(fail);
+  else if (act === 'notice-del') apiSend('DELETE', `/api/cadmin/notices/${id}`).then(() => { NOTICES = NOTICES.filter(x => x.id !== +id); return done('公告已撤回'); }).catch(fail);
+  else if (act === 'rep-open') { ui.rep = id; renderCadmin(); }
+  else if (act === 'rep-cancel') { ui.rep = null; renderCadmin(); }
+  else if (act === 'rep-save') apiSend('POST', '/api/cadmin/reports', { ind: id, rawValue: val('#cmRepRaw'), selfScore: val('#cmRepSelf'), evidence: val('#cmRepEv') }).then(() => { ui.rep = null; return done('已提交区级总评端审核'); }).catch(fail);
+  else if (act === 'verify') apiSend('PUT', `/api/cadmin/residents/${id}/verify`, { verified: b.dataset.v === '1' }).then(() => done(b.dataset.v === '1' ? '已核验该居民入驻' : '已撤销核验')).catch(fail);
+  else return false;
+  return true;
+}
+
+/* 区级总评端 · 社区画像：下发整改任务、审核社区填报 */
+function renderDistrictRectify(cid) {
+  const box = $('#comRectify'); if (!box) return;
+  apiSend('GET', '/api/district/rectify').then(d => {
+    state.districtRectify = d;
+    if (state.com !== cid || !$('#comRectify')) return;
+    const c = COM_MAP[cid], weak = weakInds(c, 3), ui = state.dr || (state.dr = {});
+    const tasks = d.tasks.filter(t => t.cid === cid);
+    const reps = d.reports.filter(r => r.cid === cid);
+    const stTag = { '待反馈': 'tag-amber', '已反馈': 'tag-sky', '已确认': 'tag-green', '退回': 'tag-coral' };
+    box.innerHTML = `<div class="card-h"><div><div class="card-title">整改任务与社区填报</div><div class="card-sub">向${esc(c.short)}社区下发整改任务 · 确认社区反馈 · 审核客观数据填报（采纳后写入指标得分）</div></div></div>
+      <div class="card-b dr-grid">
+        <div>
+          <div class="dr-h">下发整改任务</div>
+          <div class="cm-form cm-grid">
+            ${cmField('关联短板', `<select id="drInd">${weak.map(w => `<option value="${w.code}">${w.code} ${w.name}（${w.score}）</option>`).join('')}${INDICATORS.filter(i => !weak.some(w => w.code === i.code)).map(i => `<option value="${i.code}">${i.code} ${i.name}</option>`).join('')}</select>`)}
+            ${cmField('截止日期', `<input id="drDeadline" type="date" value="2027-01-31">`)}
+            ${cmField('任务标题', `<input id="drTitle" maxlength="80" placeholder="如：日间照料中心助餐时段延长">`)}
+            ${cmField('整改要求', `<textarea id="drContent" maxlength="600">${esc(ADVICE_MAP[weak[0].code] || '')}</textarea>`)}
+            <div class="cm-acts" style="grid-column:1/-1"><button type="button" class="btn btn-primary btn-sm" data-dr="task" data-cid="${cid}">${ic('send')}下发到${esc(c.short)}社区</button></div>
+          </div>
+          <div class="dr-h" style="margin-top:14px">已下发（${tasks.length}）</div>
+          ${tasks.map(t => `<div class="cm-task"><div class="cm-task-h"><span class="tag ${stTag[t.status] || 'tag-gray'}">${esc(t.status)}</span>${t.ind ? `<span class="tag tag-gray">${esc(t.ind)} ${esc(t.indName)}</span>` : ''}<b>${esc(t.title)}</b><em>截止 ${esc(t.deadline)}</em></div>
+            ${t.feedback ? `<div class="cm-fb">${ic('msg')}<div><b>社区反馈 · ${esc(t.feedbackBy || '')}</b><span>${esc(t.feedback)}</span></div></div>` : ''}
+            ${t.status === '已反馈' ? `<div class="cm-acts"><button type="button" class="btn btn-ghost btn-sm" data-dr="task-back" data-id="${t.id}">退回</button><button type="button" class="btn btn-primary btn-sm" data-dr="task-ok" data-id="${t.id}">${ic('check')}确认整改完成</button></div>` : ''}</div>`).join('') || '<div class="rw-empty">暂无</div>'}
+        </div>
+        <div>
+          <div class="dr-h">社区填报审核（${reps.filter(r => r.status === '待审核').length} 条待审）</div>
+          ${reps.map(r => `<div class="cm-task"><div class="cm-task-h"><span class="tag ${r.status === '待审核' ? 'tag-amber' : r.status === '已采纳' ? 'tag-green' : 'tag-coral'}">${esc(r.status)}</span><span class="tag tag-gray">${esc(r.ind)} ${esc(r.indName)}</span><em>${esc(r.submittedBy || '')} · ${esc((r.submittedAt || '').slice(5))}</em></div>
+            <p>${esc(r.rawValue)}</p><div class="cm-meta">佐证：${esc(r.evidence || '—')} · 社区自评 ${r.selfScore == null ? '—' : r.selfScore} · 当前得分 ${c.ind[r.ind]}${r.adoptedScore != null ? ' · 核定 ' + r.adoptedScore : ''}</div>
+            ${r.status === '待审核' ? `<div class="cm-inline"><input id="drScore${r.id}" type="number" min="0" max="100" placeholder="区级核定分" value="${r.selfScore == null ? '' : r.selfScore}"><button type="button" class="btn btn-ghost btn-sm" data-dr="rep-back" data-id="${r.id}">退回</button><button type="button" class="btn btn-primary btn-sm" data-dr="rep-ok" data-id="${r.id}">${ic('check')}采纳并计分</button></div>` : ''}</div>`).join('') || '<div class="rw-empty">该社区暂无填报</div>'}
+        </div>
+      </div>`;
+  }).catch(err => { box.innerHTML = `<div class="card-b"><div class="empty">整改任务加载失败：${esc(err.message)}</div></div>`; });
+}
+function districtClick(t, hit) {
+  const b = hit('[data-dr]'); if (!b) return false;
+  const act = b.dataset.dr, id = b.dataset.id, val = sel => (($(sel) || {}).value || '').trim();
+  const again = msg => { renderDistrictRectify(state.com); toast(msg); };
+  const fail = err => toast('操作失败：' + err.message, { warn: true });
+  if (act === 'task') apiSend('POST', '/api/district/tasks', { cid: b.dataset.cid, ind: val('#drInd'), title: val('#drTitle'), content: val('#drContent'), deadline: val('#drDeadline') }).then(() => again('整改任务已下发，社区管理员登录社区端即可看到')).catch(fail);
+  else if (act === 'task-ok' || act === 'task-back') apiSend('PUT', `/api/district/tasks/${id}/review`, { approve: act === 'task-ok' }).then(() => again(act === 'task-ok' ? '已确认整改完成' : '已退回，社区需重新反馈')).catch(fail);
+  else if (act === 'rep-ok' || act === 'rep-back') apiSend('PUT', `/api/district/reports/${id}/review`, { approve: act === 'rep-ok', score: val('#drScore' + id), note: act === 'rep-back' ? '佐证材料不足，请补充后重新填报' : '' }).then(() => { if (act === 'rep-ok') { refreshScores(); renderCommunity(); } again(act === 'rep-ok' ? '已采纳并写入指标得分，客观本底与排名已重算' : '已退回填报'); }).catch(fail);
+  else return false;
+  return true;
 }
 
 /* ==========================================================================
@@ -1407,10 +1625,9 @@ const ACT_COVERS = [
   ['/media/activities/act-market.jpg', '商圈共治']
 ];
 
-function canPublishActivity() {
-  const u = state.session && state.session.user;
-  return !!(u && u.role === '社区工作者');
-}
+function canPublishActivity() { return isCadmin(); }
+/* 活动管理卡片所在页面重绘（已迁入社区端 · 社区管理） */
+function renderActHost() { if (state.page === 'cadmin') renderCadmin(); else if (state.page === 'worker') renderWorker(); }
 
 function actCard(a, me, compact, admin) {
   const c = COM_MAP[a.cid] || {};
@@ -1422,7 +1639,7 @@ function actCard(a, me, compact, admin) {
   const full = (a.signupCount || 0) >= (a.capacity || 0);
   let btn = '';
   if (admin) {
-    /* 社区工作台管理视图：状态标签 + （仅「社区工作者」岗位可见）编辑 / 下架 / 重新上架 */
+    /* 社区工作台管理视图：状态标签 + （仅社区管理员可见）编辑 / 下架 / 重新上架 */
     const stTag = cancelled
       ? `<span class="tag tag-gray">${ic('x')}已下架</span>`
       : live
@@ -1600,7 +1817,7 @@ function workerActivitiesHtml() {
   const live = active.filter(a => a.status === '进行中').length;
   const totalSignup = active.reduce((n, a) => n + (a.signupCount || 0), 0);
   const u = (state.session && state.session.user) || {};
-  const gate = canPub ? '' : `<span class="tag tag-amber">${ic('info')}当前账号 ${esc(u.name || '')}（${esc(u.role || '')}）· 仅「社区工作者」岗位可发布 / 编辑本社区活动</span>`;
+  const gate = canPub ? '' : `<span class="tag tag-amber">${ic('info')}当前账号 ${esc(u.name || '')}（${esc(u.role || '')}）· 仅社区管理员可发布 / 编辑本社区活动</span>`;
   return `<div class="card ww-card" id="wwActivities" style="margin-top:16px">
     <div class="card-h">
       <div><div class="card-title">本社区活动</div><div class="card-sub">${esc(cm.name)} · 仅本社区端可见 · 活动状态按时间自动切换（报名中 → 进行中 → 已举办）· 活动场次与居民报名实时计入社区活动参与分（10%）</div></div>
@@ -1620,7 +1837,7 @@ function workerActivitiesHtml() {
 }
 
 function publishActivity() {
-  if (!canPublishActivity()) { toast('仅「社区工作者」岗位可发布或编辑本社区活动', { warn: true }); return; }
+  if (!canPublishActivity()) { toast('仅社区管理员可发布或编辑本社区活动', { warn: true }); return; }
   const val = id => (($('#' + id) || {}).value || '').trim();
   const cid = workerCid();
   const editId = state.act.editId || null;
@@ -1643,7 +1860,7 @@ function publishActivity() {
     if (i >= 0) ACTIVITIES[i] = a; else ACTIVITIES.unshift(a);
     state.act.form = false; state.act.editId = null;
     refreshScores();
-    renderWorker();
+    renderActHost();
     const cm = COM_MAP[cid];
     const scoreTip = cm && cm.live ? '；' + cm.short + '社区活动参与分 ' + cm.live.parts.act.score.toFixed(1) : '';
     toast(editId
@@ -1706,14 +1923,14 @@ function renderSettings(tab) {
     const builtinCnt = accList.filter(a => a.builtin).length;
     const regCnt = accList.filter(a => !a.builtin && a.role === 'resident').length;
     const builtinRes = accList.filter(a => a.builtin && a.role === 'resident').length;
-    const roleText = { admin: '区级总评端', worker: '社区工作台', resident: '社区端' };
+    const roleText = { admin: '区级总评端', worker: '工作人员端', resident: '社区端' };
     const roleTagCls = { admin: 'tag-sky', worker: 'tag-violet', resident: 'tag-green' };
     panel.innerHTML = `<div class="set-title">组织与权限</div>
-      <div class="set-desc">账号统一存储在 MySQL 的 qh_account 表：区级总评端与社区工作台账号由数据库内置，不开放注册；仅社区端开放自助注册。</div>
+      <div class="set-desc">账号统一存储在 MySQL 的 qh_account 表：区级总评端、工作人员端与社区管理员账号由数据库内置，不开放注册；仅社区端开放自助注册。</div>
       <div class="notice teal" style="margin-bottom:12px">${ic('info', 'ic-16')}<div>当前登录：<b>${esc(currentUser().name)}</b>（${esc(currentUser().role)}）· 账号总数 <b>${accList.length}</b> 个：内置 <b>${builtinCnt}</b> 个（区级总评端 ${cntRole('admin')} / 社区工作台 ${cntRole('worker')} / 预置居民 ${builtinRes}），居民自助注册 <b>${regCnt}</b> 个。数据来自 <code style="font-family:var(--font-num);font-size:11.5px">GET /api/auth/accounts</code>，注册后即时刷新。</div></div>
       <div class="acc-summary">
         <div class="acc-sum-card"><b>${cntRole('admin')}</b><span>区级总评端内置账号</span></div>
-        <div class="acc-sum-card"><b>${cntRole('worker')}</b><span>社区工作台内置账号</span></div>
+        <div class="acc-sum-card"><b>${cntRole('worker')}</b><span>工作人员端内置账号</span></div>
         <div class="acc-sum-card"><b>${cntRole('resident')}</b><span>居民账号（预置 ${builtinRes} + 注册 ${regCnt}）</span></div>
         <div class="acc-sum-card"><b>${builtinCnt}</b><span>数据库内置账号合计</span></div>
       </div>
@@ -2094,7 +2311,11 @@ function syncLoginClient() {
   const cap = $('#loginCaptcha'); if (cap) cap.value = '';
   const btn = $('#loginBtn'); if (btn) btn.textContent = c.btn;
   const qb = $('#loginQrBtn'); if (qb) qb.textContent = `模拟扫码登录 · ${c.name}`;
-  set('#loginHint', key === 'resident' ? '预置示例居民可直接登录，新居民请点「注册账号」' : c.hint);
+  set('#loginHint', key === 'resident' ? '可切换上方演示身份，新居民请点「注册账号」' : c.hint);
+  const lr = $('#loginRoles');
+  if (lr) lr.innerHTML = key === 'resident'
+    ? `<span>演示身份</span><button type="button" data-login-fill="13800006621">居民 · 李慧</button><button type="button" data-login-fill="hhc.admin">社区管理员 · 王芳</button>`
+    : '';
   /* 仅社区端（居民入口）显示「注册账号」标签 */
   const regTab = $('#loginRegTab');
   if (regTab) regTab.style.display = key === 'resident' ? '' : 'none';
@@ -2105,6 +2326,7 @@ function syncLoginClient() {
 /* 登录 / 注册成功后把数据库账号身份写入会话，并重置该端的草稿状态 */
 function applySession(res) {
   state.session = res;
+  state.cadminData = null; state.cm = {};
   setApiToken(res.token || '');
   const u = res.user || {};
   if (res.client === 'resident') {
@@ -2255,7 +2477,7 @@ function initLogin() {
 /* RS_SCENES 由 boot.js 从后端配置加载 */
 function wRole() { return WORKER_ROLES[state.worker.role] || WORKER_ROLES[0]; }
 function workerCid() { return (state.session && state.session.user && state.session.user.cid) || 'hhc'; }
-function pendingWorkerEvals() { return evals.filter(e => e.cid === workerCid() && e.status === '待复核'); }
+function pendingWorkerEvals() { return evals.filter(e => e.status === '待复核' || e.status === '待立案'); }
 function myEvals() { return evals.filter(e => state.resident.uid != null && e.uid === state.resident.uid); }
 
 /* WORKER_ROLES 由 boot.js 从后端配置加载 */
@@ -2415,7 +2637,7 @@ function renderResident() {
     let act = '';
     if (order && order.status === '待复评') act = `<button type="button" class="btn btn-primary btn-sm" data-r-confirm="${order.id}">${ic('check')}确认办结</button>`;
     else if (order && order.status === '已办结') act = `<span class="rw-state done">${ic('check')}已办结</span>`;
-    else if (!order) act = `<span class="rw-state">待社区核实</span>`;
+    else if (!order) act = `<span class="rw-state">待工作人员核实</span>`;
     else act = `<span class="rw-state going">处置中</span>`;
     return `<div class="rw-mrow">
       ${rsThumbOf(ev)}
@@ -2458,11 +2680,12 @@ function renderResident() {
   <div class="rw-hero">
     <div class="rw-hero-l">
       <span class="rw-eyebrow"><i></i>2026 年第四季度 · ${esc(c.short)}社区端</span>
-      <h2>${esc(r.name || '居民')}，${greet}<span>${esc(c.name)} · 社区端（居民入口）</span></h2>
-      <p>这里是${esc(c.short)}社区的社区端：查看本社区综合评分与全区排名，随手拍身边的问题、给社区治理打星、报名社区活动——您的每一次上报与评价都会写入本社区总评，由社区工作人员跟进处置，办结后请您确认。</p>
+      <h2>${esc(r.name || '居民')}，${greet}<span>${esc(c.name)} · ${isCadmin() ? '社区管理员' : '居民'}</span></h2>
+      <p>这里是${esc(c.short)}社区的社区端：查看本社区综合评分与全区排名，随手拍身边的问题、给社区治理打星、报名社区活动——您的每一次上报与评价都会写入本社区总评，由区里的工作人员跟进处置，办结后请您确认。</p>
       <div class="rw-hero-acts">
         <button type="button" class="btn btn-white btn-sm" data-r-scroll="rsRateCard">${ic('star')}填写满意度评价</button>
         <button type="button" class="btn btn-ghost-w btn-sm" data-r-scroll="rsReportCard">${ic('camera')}随手拍上报</button>
+        ${isCadmin() ? `<button type="button" class="btn btn-white btn-sm" data-goto="cadmin">${ic('gear')}进入社区管理</button>` : ''}
       </div>
     </div>
     <div class="rw-score">
@@ -2478,6 +2701,7 @@ function renderResident() {
   </div>
 
   ${remindHtml}
+  ${residentNoticesHtml(r.cid)}
 
   ${scoreBoardHtml(c)}
 
@@ -2530,7 +2754,7 @@ function renderResident() {
             <div><span>折算为百分制满意度</span><b>${avg}<small>分</small></b></div>
             <button type="button" class="btn btn-primary btn-sm" data-r-btn="rate">${r.rated ? ic('refresh') + '更新评价' : ic('send') + '提交评价'}</button>
           </div>
-          <p class="rw-tip">六微指数权重：${SAT_INDICES.map(s => s.short + ' ' + s.weight).join(' · ')}（合计 ${sumWeight} 分）。提交后实时计入本社区满意度分值（总评权重 20%），并即时影响全区排名；同一居民重复提交将覆盖本人上一份样本（不重复计份），防刷分；不替代正式入户问卷。</p>
+          <p class="rw-tip">${isCadmin() ? '<b style="color:#B4236A">你是社区管理员（被评价方）：评价会留痕，但不计入本社区得分。</b>' : ''}六微指数权重：${SAT_INDICES.map(s => s.short + ' ' + s.weight).join(' · ')}（合计 ${sumWeight} 分）。提交后实时计入本社区满意度分值（总评权重 20%），并即时影响全区排名；同一居民重复提交将覆盖本人上一份样本（不重复计份），防刷分；不替代正式入户问卷。</p>
         </div>
       </div>
     </div>
@@ -2597,6 +2821,7 @@ function residentSubmit(kind) {
       refreshScores();
       renderResident();
       const cm = COM_MAP[r.cid];
+      if (res.excluded) { toast('评价已留痕：社区管理员为被评价方，评价不计入本社区满意度得分'); renderResident(); return; }
       toast(`满意度评价${res.updated ? '已更新' : '已提交'}（样本 #${res.id}）：已实时计入 ${cm.short}社区满意度分值，本社区综评 ${cm.comp.toFixed(1)} 分 · 全区第 ${cm.rank}`);
     }).catch(err => toast('满意度提交失败：' + err.message, { warn: true }));
     return;
@@ -2632,128 +2857,126 @@ function syncWorkerNav() {
 
 function renderWorker() {
   const el = $('#workerRoot'); if (!el) return;
-  const w = state.worker, role = wRole();
-  const rank = { '待响应': 0, '办理中': 1, '待复评': 2, '已办结': 3 };
-  /* 只取当前岗位名下的工单：网格员 / 社区工作者 / 物业人员各自一摊事 */
-  const all = orders.filter(o => o.owner === role.name && o.cid === workerCid()).sort((a, b) => rank[a.status] - rank[b.status] || a.id.localeCompare(b.id));
-  const cnt = st => all.filter(o => o.status === st).length;
-  const filters = ['全部', '待响应', '办理中', '待复评', '已办结'];
-  const fcnt = f => f === '全部' ? all.length : cnt(f);
-  const list = w.filter === '全部' ? all : all.filter(o => o.status === w.filter);
-  const pts = role.patrol, donePatrol = pts.filter(p => p.ok).length, leftPatrol = pts.length - donePatrol;
-  const evList = pendingWorkerEvals();
-  const statVal = src => src === 'patrol' ? `${donePatrol}<small>/${pts.length}</small>` : src === 'pendingEvals' ? evList.length : cnt(src);
-  const statHint = k => k.src === 'patrol'
-    ? (leftPatrol ? k.hintLeft.replace('{n}', leftPatrol) : k.hintDone)
-    : (k.src === 'pendingEvals' && !evList.length ? '待核实评价已全部处理' : k.hint);
-  const stats = role.kpis.map(k => `<div class="ww-stat"><span class="si ${k.tone}">${ic(k.ic)}</span><div><b>${statVal(k.src)}</b><span>${k.label}</span><i>${statHint(k)}</i></div></div>`).join('');
+  const w = state.worker, role = wRole(), me = currentUser();
+  const rank = { '待响应': 0, '办理中': 1, '待复评': 2, '已办结': 3 }, urg = { '紧急': 0, '一般': 1, '低': 2 };
+  /* 工作人员端：统一受理全部社区的工单（关爱优先、紧急优先） */
+  const allOrders = orders.slice().sort((a, b) => rank[a.status] - rank[b.status] || (b.careNote ? 1 : 0) - (a.careNote ? 1 : 0) || urg[a.urgent] - urg[b.urgent] || a.id.localeCompare(b.id));
+  const byCom = w.cid ? allOrders.filter(o => o.cid === w.cid) : allOrders;
+  const cnt = st => byCom.filter(o => o.status === st).length;
+  const filters = ['全部', '关爱优先', '待响应', '办理中', '待复评', '已办结'];
+  const fcnt = f => f === '全部' ? byCom.length : f === '关爱优先' ? byCom.filter(o => o.careNote && o.status !== '已办结').length : cnt(f);
+  const list = w.filter === '全部' ? byCom : w.filter === '关爱优先' ? byCom.filter(o => o.careNote && o.status !== '已办结') : byCom.filter(o => o.status === w.filter);
+  const evList = pendingWorkerEvals().filter(e => !w.cid || e.cid === w.cid);
+  const careOpen = allOrders.filter(o => o.careNote && o.status !== '已办结').length;
+  const overdue = allOrders.filter(o => (o.status === '待响应' || o.status === '办理中') && liveRemaining(o) <= 0).length;
+  const stats = [
+    { tone: 'amber', ic: 'clip', v: pendingWorkerEvals().length, l: '待核实上报', h: '居民上报待核实转办' },
+    { tone: 'coral', ic: 'alert', v: allOrders.filter(o => o.status === '待响应').length, l: '待响应工单', h: overdue ? `${overdue} 单已超时` : '按时限尽快接单' },
+    { tone: 'sky', ic: 'tool', v: allOrders.filter(o => o.status === '办理中').length, l: '办理中', h: '现场处置并拍照办结' },
+    { tone: 'rose', ic: 'users', v: careOpen, l: '关爱优先', h: '独居老人 / 留守儿童 / 残疾人' }
+  ].map(k => `<div class="ww-stat"><span class="si ${k.tone}">${ic(k.ic)}</span><div><b>${k.v}</b><span>${k.l}</span><i>${k.h}</i></div></div>`).join('');
   const rows = list.map(o => {
     const it = IND_MAP[o.ind] || { code: o.ind, name: '' };
     const rem = liveRemaining(o);
     const isOpen = o.status === '待响应' || o.status === '办理中';
     const cd = isOpen
       ? `<span class="ww-cd ${rem <= 0 ? 'over' : rem < 7200 ? 'warn' : ''}" data-cd="${o.id}">${ic('clock')}${fmtCd(rem)}</span>`
-      : o.status === '待复评'
-        ? `<span class="ww-cd warn">${ic('clock')}复评剩 ${o.confirmDays} 天</span>`
-        : `<span class="ww-cd ok">${ic('check')}已办结</span>`;
+      : o.status === '待复评' ? `<span class="ww-cd warn">${ic('clock')}复评剩 ${o.confirmDays} 天</span>` : `<span class="ww-cd ok">${ic('check')}已办结</span>`;
     let btn = '';
     if (o.status === '待响应') btn = `<button type="button" class="btn btn-primary btn-sm" data-w-act="accept" data-w-id="${o.id}">立即接单</button>`;
     else if (o.status === '办理中') btn = `<button type="button" class="btn btn-primary btn-sm" data-w-act="close" data-w-id="${o.id}">拍照办结</button>`;
     else if (o.status === '待复评') btn = `<button type="button" class="btn btn-outline btn-sm" data-w-act="urge" data-w-id="${o.id}">提醒复评</button>`;
+    const cm = COM_MAP[o.cid] || {};
     return `<div class="ww-row ${o.urgent === '紧急' && o.status !== '已办结' ? 'urgent' : ''}">
       <div class="ww-row-main">
-        <div class="ww-row-top"><code>${o.id}</code>${o.urgent === '紧急' && o.status !== '已办结' ? '<span class="tag tag-coral">紧急</span>' : ''}<span class="tag tag-gray">${it.code} ${it.name}</span>${o.source.startsWith('EV') ? '<span class="tag tag-sky">居民随手拍</span>' : ''}</div>
+        <div class="ww-row-top"><span class="tag tag-teal">${esc(cm.short || '')}社区</span><code>${o.id}</code>${o.urgent === '紧急' && o.status !== '已办结' ? '<span class="tag tag-coral">紧急</span>' : ''}${o.careNote ? `<span class="tag mood-care" title="${esc(o.careNote)}">${ic('users')}关爱优先</span>` : ''}<span class="tag tag-gray">${it.code} ${it.name}</span></div>
         <b>${esc(o.loc)}</b>
-        <span class="ww-row-sub">${ic('pin')}${(COM_MAP[o.cid] || {}).short || ''}社区 · ${o.grid} · 责任人 ${o.owner}</span>
+        <span class="ww-row-sub">${ic('pin')}${esc(o.grid || '')} · 责任人 ${esc(o.owner || '')}${o.unit ? ' · ' + esc(o.unit) : ''}</span>
       </div>
       <div class="ww-row-cd">${cd}</div>
       <div class="ww-row-st">${statusTag(o.status)}</div>
       <div class="ww-row-act">${btn}<button type="button" class="btn btn-ghost btn-sm" data-w-view="${o.id}">查看详情</button></div>
     </div>`;
   }).join('');
-  const patrol = pts.map((p, i) => `<div class="ww-pt ${p.ok ? 'on' : ''}">
-      <span class="dot">${p.ok ? ic('check') : i + 1}</span>
-      <div class="ww-pt-main"><b>${esc(p.name)}</b><span>${esc(p.tag)}</span></div>
-      ${p.ok ? `<em class="ok">${role.doneLabel}</em>` : `<button type="button" class="btn btn-soft btn-sm" data-w-patrol="${i}">${role.btnLabel}</button>`}
-    </div>`).join('');
-  const notes = role.notes.map(n => `<div class="ww-note"><i class="${n.tone}"></i><div><b>${esc(n.t)}</b><span>${esc(n.d)}</span><em>${n.time}</em></div></div>`).join('');
-  const tips = role.tips.map(t => `<div class="ww-tip"><span class="ti ${t.tone}">${ic(t.ic)}</span><div><b>${esc(t.t)}</b><span>${esc(t.d)}</span></div></div>`).join('');
   const evRows = evList.map(e => {
-    const it = IND_MAP[e.ind] || { code: e.ind, name: '' };
-    const aiLine = e.ai.replace(/[，；]?建议人工复核$/, '') + '。' + e.suggest;
+    const it = IND_MAP[e.ind] || { code: e.ind, name: '' }, cm = COM_MAP[e.cid] || {};
+    const aiLine = (e.ai || '').replace(/[，；]?建议人工复核$/, '') + '。' + (e.suggest || '');
     return `<div class="ww-ev">
       <div class="ww-ev-top">
-        <div class="ww-row-top"><code>${e.id}</code><span class="tag tag-amber">待复核</span><span class="tag tag-gray">${it.code} ${esc(it.name)}</span><span class="tag tag-sky">${esc(e.channel)}</span><span class="tag tag-coral">置信度 ${e.conf.toFixed(2)}</span></div>
+        <div class="ww-row-top"><span class="tag tag-teal">${esc(cm.short || '')}社区</span><code>${e.id}</code>${statusTag(e.status)}<span class="tag tag-gray">${it.code} ${esc(it.name)}</span>${moodChips(e.mood)}</div>
         <div class="ww-ev-act">
           <button type="button" class="btn btn-outline btn-sm" data-w-eval="${e.id}">${ic('eye')}查看原文</button>
           <button type="button" class="btn btn-primary btn-sm" data-w-verify="${e.id}">${ic('check')}核实并转工单</button>
         </div>
       </div>
-      <div class="ww-ev-main">
-        <b>${esc(e.loc)}</b>
-        <p>${esc(e.text)}</p>
-      </div>
+      <div class="ww-ev-main"><b>${esc(e.loc)}</b><p>${esc(e.text)}</p></div>
       <div class="ww-ev-ai">${ic('sparkles')}<span>${esc(aiLine)}</span></div>
     </div>`;
   }).join('');
-  const evalCard = role.evals ? `
-      <div class="card ww-card" id="wwEvalCard">
-        <div class="card-h">
-          <div><div class="card-title">待核实的居民评价</div><div class="card-sub">AI 低置信度转人工复核 · 核实后转工单，由我跟进处置</div></div>
-          <span class="tag ${evList.length ? 'tag-amber' : 'tag-green'}">${evList.length ? evList.length + ' 条待核实' : '已全部核实'}</span>
-        </div>
-        <div class="card-b ww-evals">${evRows || '<div class="rw-empty">待核实的评价已全部处理，新的低置信度评价会在这里提醒你</div>'}</div>
-      </div>` : '';
+  /* 各社区待办分布 */
+  const dist = COM_ORDER.map(id => {
+    const c = COM_MAP[id], os = allOrders.filter(o => o.cid === id);
+    const open = os.filter(o => o.status === '待响应' || o.status === '办理中').length;
+    const care = os.filter(o => o.careNote && o.status !== '已办结').length;
+    const ev = pendingWorkerEvals().filter(e => e.cid === id).length;
+    return `<button type="button" class="ww-com ${w.cid === id ? 'on' : ''}" data-w-com="${id}">
+      <b>${esc(c.short)}社区</b><span>${c.street || ''}</span>
+      <div class="ww-com-n"><em>${open}</em>处置中<em>${ev}</em>待核实${care ? `<em class="care">${care}</em>关爱` : ''}</div>
+    </button>`;
+  }).join('');
+  const recent = allOrders.slice().sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).slice(0, 4)
+    .map(o => `<div class="ww-note"><i class="${o.careNote ? 'coral' : o.urgent === '紧急' ? 'amber' : 'sky'}"></i><div><b>${esc((COM_MAP[o.cid] || {}).short || '')}社区 · ${esc(o.loc)}</b><span>${o.careNote ? esc(o.careNote) : `${o.id} · ${o.urgent} · ${o.status} · 责任人 ${esc(o.owner || '')}`}</span><em>${esc((o.created || '').slice(5))}</em></div></div>`).join('');
+  const tips = (role.tips || []).map(t => `<div class="ww-tip"><span class="ti ${t.tone}">${ic(t.ic)}</span><div><b>${esc(t.t)}</b><span>${esc(t.d)}</span></div></div>`).join('');
 
   el.innerHTML = `
   <div class="ww-hero">
-    <span class="ww-ava" style="background:${role.color}">${role.name.slice(0, 1)}</span>
-    <div class="ww-id"><b>${role.name}<em>${role.role}</em></b><span>${role.team}</span><i class="ww-duty">${role.duty}</i></div>
-    <div class="ww-roles">${WORKER_ROLES.map((x, i) => `<button type="button" class="${i === w.role ? 'on' : ''}" data-w-role="${i}">${x.role}</button>`).join('')}</div>
-    <span class="ww-msg" data-w-toast="${role.notes.length} 条提醒：${esc(role.notes[0].t)}">${ic('bell')}${role.notes.length} 条提醒<i></i></span>
+    <span class="ww-ava" style="background:${role.color || 'linear-gradient(135deg,#0E9E8C,#2BB8A6)'}">${esc((me.name || '工').slice(0, 1))}</span>
+    <div class="ww-id"><b>${esc(me.name)}<em>${esc(me.role)}</em></b><span>${esc(role.team || '金牛区社区治理工作人员')}</span><i class="ww-duty">${esc(role.duty || '统一受理全部社区上报')}</i></div>
+    <div class="ww-scope">${ic('layers')}受理范围：金牛区 6 个社区</div>
   </div>
 
   <div class="ww-stats">${stats}</div>
+
+  <div class="card ww-card" id="wwDist" style="margin-top:18px">
+    <div class="card-h"><div><div class="card-title">各社区待办分布</div><div class="card-sub">点击社区只看该社区的上报与工单，再次点击取消筛选</div></div>${w.cid ? `<button type="button" class="btn btn-ghost btn-sm" data-w-com="">${ic('x')}取消筛选</button>` : ''}</div>
+    <div class="card-b ww-coms">${dist}</div>
+  </div>
 
   <div class="ww-cols" style="margin-top:18px">
     <div class="ww-col">
       <div class="card ww-card ww-grow" id="wwOrders">
         <div class="card-h">
-          <div><div class="card-title">${role.orderTitle}</div><div class="card-sub">${role.orderSub} · 共 ${all.length} 单 · 操作与后台工单中心实时同步</div></div>
+          <div><div class="card-title">${w.cid ? esc(COM_MAP[w.cid].short) + '社区工单' : '全区工单'}</div><div class="card-sub">关爱优先、紧急优先排序 · 共 ${byCom.length} 单 · 与总评端工单中心实时同步</div></div>
           <div class="seg ww-filters">${filters.map(f => `<button type="button" data-w-filter="${f}" class="${w.filter === f ? 'on' : ''}">${f} ${fcnt(f)}</button>`).join('')}</div>
         </div>
         <div class="card-b ww-rows">
-          <div class="ww-rows-list">${rows || '<div class="rw-empty">当前筛选下暂无工单，换个状态看看</div>'}</div>
+          <div class="ww-rows-list">${rows || '<div class="rw-empty">当前筛选下暂无工单</div>'}</div>
           <div class="ww-flow">
-            <div class="ww-flow-steps"><span><i>1</i>接单响应</span><em></em><span><i>2</i>到场处置</span><em></em><span><i>3</i>拍照办结</span><em></em><span><i>4</i>居民复评</span><em></em><span><i>5</i>指标回写</span></div>
-            <b>闭环处置流程 · 每一步同步至后台工单中心与评价中心</b>
+            <div class="ww-flow-steps"><span><i>1</i>核实转办</span><em></em><span><i>2</i>接单响应</span><em></em><span><i>3</i>拍照办结</span><em></em><span><i>4</i>居民复评</span><em></em><span><i>5</i>回写社区总评</span></div>
+            <b>闭环处置流程 · 社区端可实时查看本社区进度</b>
           </div>
         </div>
       </div>
-      ${evalCard}
+      <div class="card ww-card" id="wwEvalCard">
+        <div class="card-h">
+          <div><div class="card-title">待核实的居民上报</div><div class="card-sub">来自${w.cid ? esc(COM_MAP[w.cid].short) + '社区' : '全部社区'} · 核实成立后转工单</div></div>
+          <span class="tag ${evList.length ? 'tag-amber' : 'tag-green'}">${evList.length ? evList.length + ' 条待核实' : '已全部核实'}</span>
+        </div>
+        <div class="card-b ww-evals">${evRows || '<div class="rw-empty">暂无待核实的上报</div>'}</div>
+      </div>
     </div>
     <div class="ww-col">
-      <div class="card ww-card ww-grow" id="wwPatrol">
-        <div class="card-h"><div><div class="card-title">${role.patrolTitle}</div><div class="card-sub">${role.patrolSub}</div></div><b class="ww-prog-num">${donePatrol} / ${pts.length}</b></div>
-        <div class="card-b">
-          <div class="ww-prog"><i style="width:${donePatrol / pts.length * 100}%"></i></div>
-          <div class="ww-pts">${patrol}</div>
-        </div>
+      <div class="card ww-card" id="wwNotes">
+        <div class="card-h"><div><div class="card-title">最新动态</div><div class="card-sub">全区最新工单与关爱提醒</div></div></div>
+        <div class="card-b ww-notes">${recent || '<div class="rw-empty">暂无动态</div>'}</div>
       </div>
       <div class="card ww-card ww-grow" id="wwTips">
-        <div class="card-h"><div><div class="card-title">处置规范与提示</div><div class="card-sub">${role.role}岗位口径 · 预置配置（qh_app_config.workerRoles）</div></div></div>
+        <div class="card-h"><div><div class="card-title">处置规范与提示</div><div class="card-sub">${esc(me.role)}岗位口径</div></div></div>
         <div class="card-b ww-tips">${tips}</div>
       </div>
     </div>
-  </div>
-
-  ${workerActivitiesHtml()}
-
-  <div class="card ww-card" id="wwNotes" style="margin-top:16px">
-    <div class="card-h"><div><div class="card-title">消息提醒</div><div class="card-sub">${role.role} · ${role.name} 的工单、评价与系统通知</div></div><button type="button" class="btn btn-ghost btn-sm" data-w-toast="已全部标为已读（仅前端提示，不写库）">全部已读</button></div>
-    <div class="card-b ww-notes ww-notes-row">${notes}</div>
-  </div>  </div>`;
-  if (state.client === 'worker') { updateClientFoot(); syncClientUser(); syncWorkerNav(); }
+  </div>`;
+  if (state.client === 'worker') { updateClientFoot(); syncClientUser(); }
 }
 
 /* ---------- 客户端弹窗：社区端公开摘要 / 社区工作台工单详情 ---------- */
@@ -2935,7 +3158,7 @@ function openWorkerEval(evId) {
     <div class="pm-block"><b>${ic('msg')}居民原文</b><p>${esc(e.text)}</p></div>
     <div class="pm-block ai"><b>${ic('sparkles')}AI 预识别 · 置信度 ${e.conf.toFixed(2)}</b><p>${esc(aiLine)}</p></div>
     <div class="pm-score"><span>核实口径</span><span>现场/电话核实后：<b>成立</b>→转工单处置；<b>不成立</b>→写明理由归档</span></div>
-    <div class="pm-foot">${e.status === '待复核' ? `<button type="button" class="btn btn-primary btn-sm" data-w-verify="${e.id}">${ic('check')}核实并转工单</button>` : ''}<button type="button" class="btn btn-outline btn-sm" data-pm-close="1">关闭</button></div>
+    <div class="pm-foot">${(e.status === '待复核' || e.status === '待立案') ? `<button type="button" class="btn btn-primary btn-sm" data-w-verify="${e.id}">${ic('check')}核实并转工单</button>` : ''}<button type="button" class="btn btn-outline btn-sm" data-pm-close="1">关闭</button></div>
   `);
 }
 
@@ -2943,7 +3166,7 @@ function workerConvertEval(evId) {
   const e = evals.find(x => x.id === evId); if (!e) return;
   const role = wRole();
   if (e.order && orders.find(o => o.id === e.order)) { toast(`该评价已转工单 ${e.order}`); return; }
-  const grid = /商圈|市场/.test(e.loc) ? '商圈网格 01' : '荷花池网格 02';
+  const grid = ((COM_MAP[e.cid] || {}).short || '') + '社区网格';
   /* 核实成立：后端生成归属当前岗位的工单，评价状态同步改为「已转工单」 */
   apiSend('POST', '/api/evals/' + encodeURIComponent(e.id) + '/convert', { owner: role.name, unit: role.unit, grid }).then(res => {
     Object.assign(e, res.eval);
@@ -2957,6 +3180,7 @@ function workerConvertEval(evId) {
 }
 
 function handleClientClick(e, t, hit) {
+  if (cadminClick(t, hit)) return true;
   /* 社区端 */
   const rsc = hit('[data-r-scene]'); if (rsc) { state.resident.scene = rsc.dataset.rScene; state.resident.text = ''; renderResident(); return true; }
   const rpick = hit('[data-r-pick]');
@@ -3008,6 +3232,7 @@ function handleClientClick(e, t, hit) {
     return true;
   }
   const wf = hit('[data-w-filter]'); if (wf) { state.worker.filter = wf.dataset.wFilter; renderWorker(); return true; }
+  const wcm = hit('[data-w-com]'); if (wcm) { const id = wcm.dataset.wCom; state.worker.cid = (!id || state.worker.cid === id) ? '' : id; renderWorker(); return true; }
   const wa = hit('[data-w-act]');
   if (wa) {
     const o = orders.find(x => x.id === wa.dataset.wId);
@@ -3040,21 +3265,21 @@ function handleClientClick(e, t, hit) {
   /* 社区工作台 · 本社区活动：发布 / 编辑 / 下架 / 重新上架 */
   const wActNew = hit('#wActNewBtn');
   if (wActNew) {
-    if (!canPublishActivity()) { toast('仅「社区工作者」岗位可发布本社区活动', { warn: true }); return true; }
+    if (!canPublishActivity()) { toast('仅社区管理员可发布本社区活动', { warn: true }); return true; }
     if (!state.act.form) { state.act.editId = null; state.act.cat = '志愿服务'; }
-    state.act.form = !state.act.form; renderWorker(); return true;
+    state.act.form = !state.act.form; renderActHost(); return true;
   }
-  const wActCancel = hit('[data-act-cancel]'); if (wActCancel) { state.act.form = false; state.act.editId = null; renderWorker(); return true; }
+  const wActCancel = hit('[data-act-cancel]'); if (wActCancel) { state.act.form = false; state.act.editId = null; renderActHost(); return true; }
   const wActCover = hit('[data-act-cover]'); if (wActCover) { state.act.cover = wActCover.dataset.actCover; $$('.ac-cover-pick').forEach(x => x.classList.toggle('on', x === wActCover)); return true; }
   if (hit('[data-act-submit]')) { publishActivity(); return true; }
   const wActEdit = hit('[data-act-edit]');
   if (wActEdit) {
-    if (!canPublishActivity()) { toast('仅「社区工作者」岗位可编辑本社区活动', { warn: true }); return true; }
+    if (!canPublishActivity()) { toast('仅社区管理员可编辑本社区活动', { warn: true }); return true; }
     const a = ACTIVITIES.find(x => x.id === +wActEdit.dataset.actEdit);
     if (!a) return true;
     if (a.status === '已举办') { toast('活动已结束，不能再修改'); return true; }
     state.act.form = true; state.act.editId = a.id; state.act.cat = a.category || '志愿服务'; state.act.cover = a.cover || state.act.cover;
-    renderWorker();
+    renderActHost();
     const form = $('#actForm'); if (form && form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return true;
   }
@@ -3062,11 +3287,11 @@ function handleClientClick(e, t, hit) {
   if (wActOff) {
     const a = ACTIVITIES.find(x => x.id === +wActOff.dataset.actOffline);
     if (!a) return true;
-    if (!canPublishActivity()) { toast('仅「社区工作者」岗位可下架本社区活动', { warn: true }); return true; }
+    if (!canPublishActivity()) { toast('仅社区管理员可下架本社区活动', { warn: true }); return true; }
     apiSend('POST', '/api/activities/' + a.id + '/offline', {}).then(saved => {
       const i = ACTIVITIES.findIndex(x => x.id === saved.id); if (i >= 0) ACTIVITIES[i] = saved;
       if (state.act.editId === saved.id) { state.act.form = false; state.act.editId = null; }
-      refreshScores(); renderWorker();
+      refreshScores(); renderActHost();
       const cm = COM_MAP[saved.cid];
       toast(`已下架：${saved.title}，${cm ? cm.short : ''}社区端不再展示${cm && cm.live ? '；活动参与分 ' + cm.live.parts.act.score.toFixed(1) : ''}`);
     }).catch(err => toast('下架失败：' + err.message, { warn: true }));
@@ -3076,10 +3301,10 @@ function handleClientClick(e, t, hit) {
   if (wActOn) {
     const a = ACTIVITIES.find(x => x.id === +wActOn.dataset.actOnline);
     if (!a) return true;
-    if (!canPublishActivity()) { toast('仅「社区工作者」岗位可重新上架本社区活动', { warn: true }); return true; }
+    if (!canPublishActivity()) { toast('仅社区管理员可重新上架本社区活动', { warn: true }); return true; }
     apiSend('POST', '/api/activities/' + a.id + '/online', {}).then(saved => {
       const i = ACTIVITIES.findIndex(x => x.id === saved.id); if (i >= 0) ACTIVITIES[i] = saved;
-      refreshScores(); renderWorker();
+      refreshScores(); renderActHost();
       toast(`已重新上架：${saved.title}（当前状态：${saved.status}）`);
     }).catch(err => toast('上架失败：' + err.message, { warn: true }));
     return true;
@@ -3088,6 +3313,12 @@ function handleClientClick(e, t, hit) {
 }
 
 function bindEvents() {
+  document.addEventListener('click', e => {
+    const lf = e.target.closest('[data-login-fill]'); if (!lf) return;
+    const acc = $('#loginAccount'), pwd = $('#loginPwd');
+    if (acc) acc.value = lf.dataset.loginFill; if (pwd) pwd.value = '123456';
+    $$('#loginRoles button').forEach(b => b.classList.toggle('on', b === lf));
+  });
   /* 客户端文本输入同步 */
   $('#content').addEventListener('input', e => {
     if (e.target && e.target.id === 'rsText') { state.resident.text = e.target.value; rsMoodLater(); }
@@ -3114,9 +3345,9 @@ function bindEvents() {
     const item = e.target.closest('.nav-item'); if (!item) return;
     if (item.dataset.page === 'bigscreen') { openBigScreen(); return; }
     if (window.innerWidth <= 820) $('#sidebar').classList.remove('open');
-    const rj = item.dataset.rjump, wj = item.dataset.wjump;
-    if (rj || wj) {
-      const home = rj ? 'resident' : 'worker', target = rj || wj;
+    const rj = item.dataset.rjump, wj = item.dataset.wjump, cj = item.dataset.cjump;
+    if (rj || wj || cj) {
+      const home = rj ? 'resident' : cj ? 'cadmin' : 'worker', target = rj || wj || cj;
       const needNav = state.page !== home;
       if (needNav) navigate(home);
       $$('#sideNav .nav-item').forEach(n => n.classList.toggle('active', n === item));
@@ -3219,7 +3450,8 @@ function bindEvents() {
   $('#content').addEventListener('click', e => {
     const t = e.target;
     const hit = sel => t.closest(sel);
-    if (state.page === 'resident' || state.page === 'worker') { if (handleClientClick(e, t, hit)) return; }
+    if (state.page === 'resident' || state.page === 'worker' || state.page === 'cadmin') { if (handleClientClick(e, t, hit)) return; }
+    if (state.page === 'community' && districtClick(t, hit)) return;
     /* 通用跳转 */
     const go = hit('[data-goto]'); if (go && go.tagName !== 'SELECT') { navigate(go.dataset.goto); return; }
     const com = hit('[data-com-go]'); if (com) { state.com = com.dataset.comGo; navigate('community'); return; }

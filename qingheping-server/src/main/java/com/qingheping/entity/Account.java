@@ -57,4 +57,8 @@ public class Account {
 
     @Column(name = "last_login_at", length = 24)
     private String lastLoginAt;
+
+    /** 居民入驻核验：社区管理员核验后为 true；null 视为历史账号（已核验） */
+    @Column(name = "verified")
+    private Boolean verified;
 }

@@ -47,8 +47,14 @@ public class AuthController {
 
     /** 区级总评端「组织与权限」查看全部账号；社区工作台仅用于回显活动报名人姓名 */
     @GetMapping("/accounts")
-    @RequireRole({ "admin", "worker" })
+    @RequireRole({ "admin", "worker", "resident" })
     public Map<String, Object> accounts() {
-        return authService.accounts();
+        com.qingheping.security.AuthSession s = com.qingheping.security.AuthContext.require();
+        if (s.isResident()) {
+            /* 社区管理员仅可查看本社区居民（用于活动报名名单）；普通居民无权访问 */
+            if (!s.isCommunityAdmin()) throw new com.qingheping.security.ForbiddenException("无权查看账号列表");
+            return authService.accounts(s.getCid());
+        }
+        return authService.accounts(null);
     }
 }

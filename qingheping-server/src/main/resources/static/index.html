@@ -109,14 +109,23 @@
         <div class="nav-group">公开透明</div>
         <div class="nav-item" data-rjump="rsRank"><svg class="ic"><use href="#i-award"></use></svg><span>全区总评榜</span></div>
         <div class="nav-item" data-rjump="rsResult"><svg class="ic"><use href="#i-doc"></use></svg><span>评价结果公开</span></div>
+        <div class="nav-group cadmin-only">社区管理 · 管理员</div>
+        <div class="nav-item cadmin-only" data-page="cadmin"><svg class="ic"><use href="#i-chart"></use></svg><span>治理看板</span></div>
+        <div class="nav-item cadmin-only" data-cjump="cmTasks"><svg class="ic"><use href="#i-flag"></use></svg><span>整改任务</span></div>
+        <div class="nav-item cadmin-only" data-cjump="cmOrders"><svg class="ic"><use href="#i-clip"></use></svg><span>诉求跟踪</span></div>
+        <div class="nav-item cadmin-only" data-cjump="cmCare"><svg class="ic"><use href="#i-users"></use></svg><span>关爱台账</span></div>
+        <div class="nav-item cadmin-only" data-cjump="cmNotice"><svg class="ic"><use href="#i-bell"></use></svg><span>公告与活动</span></div>
+        <div class="nav-item cadmin-only" data-cjump="cmReport"><svg class="ic"><use href="#i-edit"></use></svg><span>数据填报</span></div>
+        <div class="nav-item cadmin-only" data-cjump="cmResidents"><svg class="ic"><use href="#i-user"></use></svg><span>居民管理</span></div>
       </div>
-      <!-- 社区工作台导航 -->
+      <!-- 工作人员端导航 -->
       <div class="nav-block" data-nav="worker">
-        <div class="nav-group">工作台</div>
-        <div class="nav-item active" data-page="worker"><svg class="ic"><use href="#i-clip"></use></svg><span>我的工单</span></div>
-        <div class="nav-item" data-wjump="wwPatrol"><svg class="ic"><use href="#i-pin"></use></svg><span>网格巡查</span></div>
+        <div class="nav-group">全区受理</div>
+        <div class="nav-item active" data-page="worker"><svg class="ic"><use href="#i-clip"></use></svg><span>全区工单</span></div>
+        <div class="nav-item" data-wjump="wwEvalCard"><svg class="ic"><use href="#i-msg"></use></svg><span>待核实上报</span></div>
+        <div class="nav-item" data-wjump="wwDist"><svg class="ic"><use href="#i-building"></use></svg><span>各社区分布</span></div>
         <div class="nav-group">消息与规范</div>
-        <div class="nav-item" data-wjump="wwNotes"><svg class="ic"><use href="#i-bell"></use></svg><span>消息提醒</span></div>
+        <div class="nav-item" data-wjump="wwNotes"><svg class="ic"><use href="#i-bell"></use></svg><span>最新动态</span></div>
         <div class="nav-item" data-wjump="wwTips"><svg class="ic"><use href="#i-book"></use></svg><span>处置规范</span></div>
       </div>
     </nav>
@@ -469,19 +478,30 @@
       <section class="page" id="page-resident">
         <div class="page-head">
           <div>
-            <h1>社区端 <span class="demo-pill">每个社区一个独立门户 · 居民入口</span></h1>
-            <p>本社区综合评价与排名 · 满意度打分、随手拍上报、活动报名、进度查询与办结确认 —— 社区是被评价单元，居民是评价数据来源</p>
+            <h1>社区端 <span class="demo-pill">每个社区一个独立门户 · 居民 / 社区管理员同一入口</span></h1>
+            <p>本社区综合评价与排名 · 随手拍上报、满意度评价、活动报名、进度查询与办结确认 —— 社区管理员登录后另有「社区管理」功能</p>
           </div>
         </div>
         <div id="residentRoot"></div>
       </section>
 
-      <!-- ============ 社区工作台（Web） ============ -->
+      <!-- ============ 社区端 · 社区管理（管理员） ============ -->
+      <section class="page" id="page-cadmin">
+        <div class="page-head">
+          <div>
+            <h1>社区管理 <span class="demo-pill">社区端 · 社区管理员</span></h1>
+            <p>只管本社区：治理看板、整改任务、诉求跟踪、关爱台账、公告与活动、数据填报、居民管理 —— 管理员是被评价方，不能修改任何得分与居民评价</p>
+          </div>
+        </div>
+        <div id="cadminRoot"></div>
+      </section>
+
+      <!-- ============ 工作人员端（Web） ============ -->
       <section class="page" id="page-worker">
         <div class="page-head">
           <div>
-            <h1>社区工作台 <span class="demo-pill">社区端 · 工作人员入口</span></h1>
-            <p>面向社区工作者、网格员、物业人员 · 接单处置、拍照办结、提醒复评、网格巡查、本社区活动发布 —— 处置结果回写本社区综合评分</p>
+            <h1>工作人员端 <span class="demo-pill">区级职能部门 / 街道 · 全区统一受理</span></h1>
+            <p>统一接收 6 个社区的居民上报 · 核实转办、接单处置、拍照办结、提醒复评 —— 关爱优先工单置顶，处置结果回写各社区总评</p>
           </div>
         </div>
         <div id="workerRoot"></div>
@@ -648,7 +668,7 @@
                 <div class="lv-gauge-tx"><b id="lvGaugeVal">76.3</b><span>区均综合分</span></div>
               </div>
               <div class="lv-kpis">
-                <div class="lv-kpi"><span>客观指标</span><b>14<small>项</small></b><em>三章权重 100</em></div>
+                <div class="lv-kpi"><span>客观指标</span><b>16<small>项</small></b><em>三章权重 100</em></div>
                 <div class="lv-kpi"><span>满意度指数</span><b>6<small>维</small></b><em>六微测评</em></div>
                 <div class="lv-kpi"><span>覆盖社区</span><b>6<small>个</small></b><em>全区排名</em></div>
               </div>
@@ -702,36 +722,38 @@
           </button>
           <button type="button" class="lg-client" data-client="resident">
             <span class="lgc-ic"><svg class="ic"><use href="#i-users"></use></svg></span>
-            <b>社区端</b><span class="lgc-sub">居民入口 · 每社区 1 个</span>
+            <b>社区端</b><span class="lgc-sub">居民 / 社区管理员</span>
             <i class="lgc-ck"><svg class="ic"><use href="#i-check"></use></svg></i>
           </button>
           <button type="button" class="lg-client" data-client="worker">
             <span class="lgc-ic"><svg class="ic"><use href="#i-tool"></use></svg></span>
-            <b>社区工作台</b><span class="lgc-sub">工作人员入口</span>
+            <b>工作人员端</b><span class="lgc-sub">全区统一受理</span>
             <i class="lgc-ck"><svg class="ic"><use href="#i-check"></use></svg></i>
           </button>
         </div>
-        <div class="lg-note" id="lgNote"><svg class="ic ic-14"><use href="#i-info"></use></svg><span>区级总评端 / 社区工作台账号由数据库内置，不开放注册；居民可在社区端自助注册（每个社区一个独立社区端）</span></div>
+        <div class="lg-note" id="lgNote"><svg class="ic ic-14"><use href="#i-info"></use></svg><span>区级总评端 / 工作人员端 / 社区管理员账号由数据库内置；居民可在社区端自助注册（每个社区一个独立社区端）</span></div>
         <div class="login-tabs" id="loginTabs">
           <button class="on" data-ltab="pwd">账号登录</button>
           <button data-ltab="qr">扫码登录</button>
           <button data-ltab="reg" class="lf-reg-tab" style="display:none" id="loginRegTab">注册账号</button>
         </div>
         <div id="loginPwdPane">
+          <div class="lf-roles" id="loginRoles"></div>
           <div class="lf-field"><label>账号</label><div class="lf-input"><svg class="ic"><use href="#i-user"></use></svg><input id="loginAccount" value="admin@jinniucn" autocomplete="username" placeholder="请输入账号 / 手机号"></div></div>
           <div class="lf-field"><label>密码</label><div class="lf-input"><svg class="ic"><use href="#i-shield"></use></svg><input id="loginPwd" type="password" value="qinghe2026" autocomplete="current-password" placeholder="请输入密码"></div></div>
           <div class="lf-field"><label>验证码</label><div class="lf-captcha-row"><div class="lf-input"><svg class="ic"><use href="#i-check"></use></svg><input id="loginCaptcha" placeholder="输入右侧 4 位验证码" maxlength="4"></div><div class="lf-captcha" id="captchaBox" title="点击刷新">7K2M</div></div></div>
           <button class="lf-submit" id="loginBtn">登录区级总评端</button>
           <div class="lf-hint"><span id="loginHint">演示账号已填入，可直接点击登录</span><button id="loginForgot">忘记密码？</button></div>
           <details class="lf-builtin" id="lfBuiltin">
-            <summary><svg class="ic ic-14"><use href="#i-info"></use></svg>查看数据库内置账号（区级总评端 / 社区工作台 / 预置居民）</summary>
+            <summary><svg class="ic ic-14"><use href="#i-info"></use></svg>查看数据库内置账号（区级总评端 / 工作人员端 / 社区端）</summary>
             <div class="lfb-body">
               <div class="lfb-row"><span class="lfb-tag admin">区级总评端</span><b>林晓</b><span>区级管理员</span><code>admin@jinniucn / qinghe2026</code></div>
-              <div class="lfb-row"><span class="lfb-tag worker">社区工作台</span><b>陈雪</b><span>网格员</span><code>chenxue@hhc / 123456</code></div>
-              <div class="lfb-row"><span class="lfb-tag worker">社区工作台</span><b>张敏</b><span>社区工作者</span><code>zhangmin@hhc / 123456</code></div>
-              <div class="lfb-row"><span class="lfb-tag worker">社区工作台</span><b>张海</b><span>物业人员</span><code>zhanghai@hhc / 123456</code></div>
-              <div class="lfb-row"><span class="lfb-tag res">社区端</span><b>李慧</b><span>预置示例居民</span><code>13800006621 / 123456</code></div>
-              <p class="lfb-note">以上 5 个账号由后端初始化写入 MySQL 的 qh_account 表（builtin=1），密码以 PBKDF2 加盐哈希保存；区级总评端与社区工作台（社区端工作人员入口）不开放注册；注册时选择所在社区即可加入对应社区端，除预置示例外可自助注册新账号。</p>
+              <div class="lfb-row"><span class="lfb-tag worker">工作人员端</span><b>张敏</b><span>综合受理员</span><code>zhangmin@jnq / 123456</code></div>
+              <div class="lfb-row"><span class="lfb-tag worker">工作人员端</span><b>陈雪</b><span>民政关爱专员</span><code>chenxue@jnq / 123456</code></div>
+              <div class="lfb-row"><span class="lfb-tag worker">工作人员端</span><b>张海</b><span>物业监管专员</span><code>zhanghai@jnq / 123456</code></div>
+              <div class="lfb-row"><span class="lfb-tag res">社区端</span><b>李慧</b><span>荷花池居民</span><code>13800006621 / 123456</code></div>
+              <div class="lfb-row"><span class="lfb-tag res">社区端</span><b>王芳</b><span>荷花池社区管理员</span><code>hhc.admin / 123456</code></div>
+              <p class="lfb-note">另外 5 个社区的管理员账号为 gst.admin、al.admin、yj.admin、xq.admin、hg.admin（密码 123456）。账号由后端初始化写入 MySQL 的 qh_account 表，密码以 PBKDF2 加盐哈希保存；工作人员端与社区管理员不开放注册，居民注册时选择所在社区即可加入对应社区端。</p>
             </div>
           </details>
         </div>

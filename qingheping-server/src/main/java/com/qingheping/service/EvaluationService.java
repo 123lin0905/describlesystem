@@ -218,12 +218,11 @@ public class EvaluationService {
         return result(e, o);
     }
 
-    /** 社区工作台账号只能处理本社区的评价；区级总评端不受限 */
+    /** 评价核实与转办：区级总评端与工作人员端可处理全部社区 */
     private void requireOwnCommunity(Evaluation e) {
         AuthSession s = AuthContext.require();
-        if (s.isWorker() && !java.util.Objects.equals(s.getCid(), e.getCid())) {
-            throw new ForbiddenException("只能处理本社区的评价");
-        }
+        /* 工作人员端为区级职能部门 / 街道工作人员，统一受理全部社区的问题；居民与社区管理员不能核实转办 */
+        if (s.isResident()) throw new ForbiddenException("社区端账号不能核实或转办评价，由工作人员端统一受理");
     }
 
     private Map<String, Object> result(Evaluation e, WorkOrder o) {

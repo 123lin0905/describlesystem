@@ -205,10 +205,8 @@ public class ActivityService {
 
     private AuthSession requirePublisher() {
         AuthSession s = AuthContext.require();
-        if (!s.isWorker()) throw new ForbiddenException("仅社区工作台工作人员账号可管理本社区活动");
-        if (!PUBLISHER_ROLE_LABEL.equals(s.getRoleLabel())) {
-            throw new ForbiddenException("仅「" + PUBLISHER_ROLE_LABEL + "」岗位可发布或管理本社区活动（当前岗位：" + s.getRoleLabel() + "）");
-        }
+        /* 活动由社区端的社区管理员发布与管理（只管本社区） */
+        if (!s.isCommunityAdmin()) throw new ForbiddenException("仅社区管理员账号可发布或管理本社区活动");
         if (s.getCid() == null || s.getCid().isBlank()) throw new ForbiddenException("当前账号未归属社区，无法管理活动");
         return s;
     }
