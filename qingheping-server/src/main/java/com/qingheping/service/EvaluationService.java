@@ -44,6 +44,7 @@ public class EvaluationService {
     private final AccountRepository accountRepo;
     private final AppConfigRepository configRepo;
     private final AuditService audit;
+    private final com.qingheping.emotion.EmotionService emotionService;
 
     /** 居民随手拍 / 语音上报：生成待立案评价 */
     @Transactional
@@ -81,8 +82,10 @@ public class EvaluationService {
         e.setAi(str(body.get("ai"), ""));
         e.setSuggest(str(body.get("suggest"), ""));
         e.setPhotos(photoJson(body.get("photos")));
+        /* 情绪与关爱识别（规则占位，接入大模型后替换 EmotionAnalyzer 实现） */
+        com.qingheping.emotion.EmotionResult mood = emotionService.apply(e);
         evalRepo.save(e);
-        audit.log("提交随手拍上报", e.getId(), "社区 " + e.getCid() + " · " + e.getLoc() + " · 指标 " + e.getInd() + " · 情绪 " + e.getPol());
+        audit.log("提交随手拍上报", e.getId(), "社区 " + e.getCid() + " · " + e.getLoc() + " · 指标 " + e.getInd() + " · 极性 " + e.getPol() + " · 情绪 " + mood.emotion() + "(" + mood.level() + ")" + (mood.careTags().isEmpty() ? "" : " · 关爱对象 " + String.join("、", mood.careTags())));
         return bootstrap.evalDto(e);
     }
 
@@ -134,6 +137,10 @@ public class EvaluationService {
         }
         Community c = communityRepo.findById(e.getCid()).orElseThrow(() -> new IllegalArgumentException("社区不存在: " + e.getCid()));
         String urgent = "高".equals(e.getRisk()) ? "紧急" : "中".equals(e.getRisk()) ? "一般" : "低";
+        /* 关爱优先：涉及独居老人、留守儿童、残疾人或居民求助 / 无助时，紧急度上调一级 */
+        com.qingheping.emotion.EmotionResult mood = emotionService.resultOf(e);
+        String[] care = emotionService.carePriority(mood, urgent);
+        urgent = care[0];
         /* 工单响应时限读取 qh_app_config.gradeThresholds（默认 紧急 2h / 一般 24h / 低风险 72h） */
         double uh = 2, nh = 24, lh = 72;
         try {
@@ -198,6 +205,8 @@ public class EvaluationService {
         o.setAiSuggest(e.getSuggest());
         o.setReply("");
         o.setConfirmDays(confirmDays);
+        o.setCareNote(care[1]);
+        o.setCareTags(String.join(",", mood.careTags()));
         o.setSortNo(minSort - 1);
         orderRepo.save(o);
 
@@ -205,7 +214,7 @@ public class EvaluationService {
         e.setOrder(o.getId());
         evalRepo.save(e);
         audit.log("核实并转工单", e.getId() + " → " + o.getId(),
-                "责任人 " + owner + " · " + unit + " · " + o.getGrid() + " · 紧急程度 " + urgent);
+                "责任人 " + owner + " · " + unit + " · " + o.getGrid() + " · 紧急程度 " + urgent + (care[1].isEmpty() ? "" : " · " + care[1]));
         return result(e, o);
     }
 

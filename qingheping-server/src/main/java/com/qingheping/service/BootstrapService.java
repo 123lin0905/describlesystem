@@ -35,6 +35,7 @@ public class BootstrapService {
     private final ActivitySignupRepository activitySignupRepo;
     private final SatisfactionRatingRepository ratingRepo;
     private final CommunityScoreService scoreService;
+    private final com.qingheping.emotion.EmotionService emotionService;
 
     public Map<String, Object> bootstrap() {
         Map<String, Object> out = new LinkedHashMap<>();
@@ -56,6 +57,7 @@ public class BootstrapService {
         out.put("rsScenes", config("rsScenes"));
         out.put("adviceMap", config("adviceMap"));
         out.put("reminders", reminderDtos());
+        out.put("emotionBoard", emotionService.board());
         out.put("activities", activityDtos());
         out.put("ratings", ratingDtos());
         Map<String, Object> board = scoreService.scoreBoard();
@@ -315,6 +317,7 @@ public class BootstrapService {
         m.put("photos", parsePhotos(e.getPhotos()));
         m.put("uid", e.getUid());
         m.put("reporter", e.getReporter());
+        m.put("mood", emotionService.dto(e));
         return m;
     }
 
@@ -364,6 +367,8 @@ public class BootstrapService {
         m.put("totalDays", o.getTotalDays());
         m.put("photos", parsePhotos(o.getPhotos()));
         m.put("afterPhotos", parsePhotos(o.getAfterPhotos()));
+        m.put("careNote", o.getCareNote() == null ? "" : o.getCareNote());
+        m.put("careTags", o.getCareTags() == null || o.getCareTags().isBlank() ? List.of() : List.of(o.getCareTags().split(",")));
         return m;
     }
 

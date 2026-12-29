@@ -65,4 +65,24 @@ public class Evaluation {
     /** 上报人姓名快照 */
     @Column(name = "reporter", length = 40)
     private String reporter;
+
+    /** 情绪识别：满意 / 平和 / 不满 / 焦虑 / 愤怒 / 求助 / 无助 */
+    @Column(name = "emotion", length = 8)
+    private String emotion;
+
+    /** 情绪强度 0—100 */
+    @Column(name = "emotion_level")
+    private Integer emotionLevel;
+
+    /** 关爱对象标签，英文逗号分隔（独居老人、留守儿童、残疾人等） */
+    @Column(name = "care_tags", length = 120)
+    private String careTags;
+
+    /** 情绪识别线索词，英文逗号分隔 */
+    @Column(name = "emotion_cues", length = 200)
+    private String emotionCues;
+
+    /** 识别引擎（规则占位 / 多模态大模型） */
+    @Column(name = "emotion_engine", length = 60)
+    private String emotionEngine;
 }

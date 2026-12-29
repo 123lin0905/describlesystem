@@ -478,7 +478,7 @@ function renderDashEvals() {
       ${rsThumbOf(e)}
       <div style="min-width:0">
         <div class="eval-title">${esc(e.loc)}</div>
-        <div class="eval-tags">${polTag(e.pol)}<span class="tag tag-gray">${it.code} ${it.name}</span>${statusTag(e.status)}</div>
+        <div class="eval-tags">${polTag(e.pol)}<span class="tag tag-gray">${it.code} ${it.name}</span>${statusTag(e.status)}${moodChips(e.mood)}</div>
         <div class="eval-meta"><span>${c.short}社区</span><i class="dot"></i><span>${e.channel}</span><i class="dot"></i><span>置信度 ${e.conf.toFixed(2)}</span><i class="dot"></i><span class="num">${e.id.slice(-6)}</span></div>
       </div>
       <div class="eval-side">
@@ -539,7 +539,7 @@ function renderEvalList() {
         ${rsThumbOf(e)}
         <div style="min-width:0">
           <div class="eval-title">${esc(e.loc)}</div>
-          <div class="eval-tags">${polTag(e.pol)}<span class="tag tag-gray">${it.code} ${it.name}</span>${statusTag(e.status)}</div>
+          <div class="eval-tags">${polTag(e.pol)}<span class="tag tag-gray">${it.code} ${it.name}</span>${statusTag(e.status)}${moodChips(e.mood)}</div>
           <div class="eval-meta"><span>${c.short}社区</span><i class="dot"></i><span>${e.channel}</span><i class="dot"></i><span>置信度 ${e.conf.toFixed(2)}</span></div>
         </div>
         <div class="eval-side"><span class="eval-time">${e.time.slice(5, 16)}</span><span class="eval-time" style="opacity:.7">${e.id.slice(-6)}</span></div>
@@ -608,6 +608,7 @@ function renderEvalDetail() {
         <div class="s-row"><span class="k">风险等级</span><span class="v">${riskTag(e.risk)}${e.risk === '高' ? '<span class="muted" style="font-weight:400;font-size:11.5px">2 小时内响应</span>' : ''}</span></div>
         <div class="s-row"><span class="k">情感极性</span><span class="v">${polTag(e.pol)}</span></div>
       </div>
+      ${moodBlock(e.mood)}
       <div class="ai-suggest mt-12">${ic('sparkles', 'ic-16')}<div><b>处置建议：</b>${esc(e.suggest)}</div></div>
       <div class="sec-label">评价信息</div>
       <div class="meta-grid">
@@ -695,7 +696,7 @@ function kanbanCard(o) {
     <div class="kb-top"><span class="kb-code">${o.id}</span>${o.urgent === '紧急' && o.status !== '已办结' ? '<span class="tag tag-coral">紧急</span>' : ''}<span class="tag tag-gray" style="margin-left:auto">${it.code} ${it.name}</span></div>
     <h4>${esc(o.loc)}</h4>
     <div class="kb-loc">${ic('pin')}${c.short}社区 · ${o.grid}</div>
-    <div class="kb-tags">${statusTag(o.status)}<span class="tag tag-gray">${o.source.startsWith('EV') ? '居民随手拍' : o.source}</span></div>
+    <div class="kb-tags">${statusTag(o.status)}<span class="tag tag-gray">${o.source.startsWith('EV') ? '居民随手拍' : o.source}</span>${o.careNote ? `<span class="tag mood-care" title="${esc(o.careNote)}">${ic('users')}关爱优先</span>` : ''}</div>
     ${prog}
     <div class="kb-foot">${timeHtml}<span>${o.owner} · ${o.urgent}</span></div>
   </div>`;
@@ -760,8 +761,9 @@ function renderWorkOrderDetail(o) {
     <div class="wo-head">
       <button class="back" data-wo-back title="返回看板">${ic('chevron-left')}</button>
       <div style="min-width:0"><div class="code">工单编号 ${o.id} · 来源 ${o.source.startsWith('EV') ? o.source : o.source}</div><h2>${esc(o.loc)}</h2></div>
-      <div class="flex gap-8 wrap" style="margin-left:auto">${statusTag(o.status)}${o.urgent === '紧急' ? '<span class="tag tag-coral">紧急</span>' : ''}</div>
+      <div class="flex gap-8 wrap" style="margin-left:auto">${statusTag(o.status)}${o.urgent === '紧急' ? '<span class="tag tag-coral">紧急</span>' : ''}${o.careNote ? `<span class="tag mood-care">${ic('users')}关爱优先</span>` : ''}</div>
     </div>
+    ${o.careNote ? `<div class="mood-banner">${ic('users', 'ic-16')}<div><b>${esc(o.careNote)}</b><span>依据《成都市“十四五”城乡社区发展治理规划》34 条“一老一小”和特殊群体服务、（二十）社会心理危机干预；建议处置时同步开展探视或心理疏导，并纳入特殊群体巡访台账。</span></div></div>` : ''}
     <div class="wo-grid">
       <div class="card">
         <div class="card-h"><div><div class="card-title">工单信息与处置时间轴</div></div></div>
@@ -1069,7 +1071,76 @@ function renderCommunity() {
           </div>
         </div>
       </div>
-    </div>`;
+    </div>
+    <div class="card mt-20 mood-card" id="comMood"></div>`;
+  renderComMood(c.id);
+}
+
+/* ==========================================================================
+   情绪与关爱识别（规则占位，接入多模态大模型后由后端 EmotionAnalyzer 替换）
+   ========================================================================== */
+const MOOD_COLOR = { '满意': '#17A673', '平和': '#5B9BF8', '不满': '#EFA13B', '焦虑': '#F08A3C', '愤怒': '#EF6A4C', '求助': '#D9467A', '无助': '#8B5CF6' };
+let EMOTION_BOARD = BOOT.emotionBoard || null;
+function moodTag(m) {
+  if (!m || !m.emotion) return '';
+  const col = MOOD_COLOR[m.emotion] || '#5B9BF8';
+  return `<span class="tag mood-tag" style="color:${col};background:${col}1A">${m.emotion}${m.negative ? ' ' + m.level : ''}</span>`;
+}
+function moodChips(m) {
+  if (!m) return '';
+  return (m.negative && m.level >= 60 ? moodTag(m) : '') + ((m.careTags || []).length ? `<span class="tag mood-care">${ic('users')}${m.careTags.join('、')}</span>` : '');
+}
+function moodBlock(m) {
+  if (!m || !m.emotion) return '';
+  const col = MOOD_COLOR[m.emotion] || '#5B9BF8';
+  return `<div class="sec-label"><span>情绪与关爱识别</span><span class="badge-ai">${esc(m.engine || '规则引擎')}</span></div>
+    <div class="struct mood-struct">
+      <div class="s-row"><span class="k">居民情绪</span><span class="v">${moodTag(m)}</span></div>
+      <div class="s-row"><span class="k">情绪强度</span><span class="v"><span class="conf-bar"><i style="width:${m.level}%;background:${col}"></i></span><span class="num">${m.level}</span></span></div>
+      <div class="s-row"><span class="k">关爱对象</span><span class="v">${(m.careTags || []).length ? m.careTags.map(t => `<span class="tag mood-care">${ic('users')}${t}</span>`).join('') : '<span class="muted" style="font-weight:400">未涉及</span>'}</span></div>
+      <div class="s-row"><span class="k">识别线索</span><span class="v" style="font-weight:400">${(m.cues || []).length ? m.cues.map(c => `<code class="mood-cue">${esc(c)}</code>`).join('') : '—'}</span></div>
+    </div>
+    ${m.needCare ? `<div class="mood-banner mt-12">${ic('users', 'ic-16')}<div><b>关爱优先：转工单时紧急度自动上调一级</b><span>涉及重点关爱对象或居民处于求助 / 无助状态，建议同步上门探视、链接社工或心理服务。</span></div></div>` : ''}`;
+}
+/* 居民端：输入时实时预识别情绪（防抖 500ms） */
+let __moodTimer = 0, __moodSeq = 0;
+function rsMoodLater() { clearTimeout(__moodTimer); __moodTimer = setTimeout(rsMoodNow, 500); }
+function rsMoodNow() {
+  const box = $('#rsMood'), ta = $('#rsText'); if (!box || !ta) return;
+  const text = ta.value.trim(); if (!text) { box.innerHTML = ''; return; }
+  const seq = ++__moodSeq;
+  apiSend('POST', '/api/emotion/analyze', { text }).then(m => {
+    if (seq !== __moodSeq || !$('#rsMood')) return;
+    $('#rsMood').innerHTML = `<span class="adot" style="background:${(MOOD_COLOR[m.emotion] || '#5B9BF8')}1F;color:${MOOD_COLOR[m.emotion] || '#5B9BF8'}">${ic('users')}</span>
+      <div><b>情绪识别 · ${m.emotion}${m.negative ? ' · 强度 ' + m.level : ''}${(m.careTags || []).length ? ' · 关爱对象：' + m.careTags.join('、') : ''}</b>
+      <span>${m.needCare ? '已识别到需要优先关爱，提交后社区将优先处理并安排探视。' : '仅用于帮助社区更快理解你的诉求，不影响上报内容。'}${(m.cues || []).length ? ' 线索：' + m.cues.join('、') : ''}</span></div>`;
+  }).catch(() => {});
+}
+/* 社区画像：居民情绪指数 */
+function renderComMood(cid) {
+  const draw = () => {
+    const box = $('#comMood'); if (!box || !EMOTION_BOARD) return;
+    const b = EMOTION_BOARD, it = (b.items || []).find(x => x.cid === cid); if (!it) { box.innerHTML = ''; return; }
+    const total = it.samples || 0;
+    const dist = (b.emotions || Object.keys(it.dist)).map(em => ({ em, n: it.dist[em] || 0 })).filter(x => x.n > 0);
+    const rank = (b.items || []).filter(x => x.index != null).sort((x, y) => y.index - x.index).findIndex(x => x.cid === cid) + 1;
+    box.innerHTML = `<div class="card-h"><div><div class="card-title">居民情绪指数</div><div class="card-sub">由居民上报的文字 / 语音识别情绪后折算 · 仅作辅助观察，不计入综合分</div></div><div class="card-tools"><span class="badge-ai">${esc(b.engine || '')}</span></div></div>
+      <div class="card-b mood-grid">
+        <div class="mood-kpis">
+          <div><span>情绪指数</span><b>${it.index == null ? '—' : it.index.toFixed(1)}<em>/100</em></b><small>区均 ${b.districtIndex == null ? '—' : b.districtIndex.toFixed(1)} · 第 ${rank || '—'} 名</small></div>
+          <div><span>负面情绪占比</span><b>${it.negRate.toFixed(1)}<em>%</em></b><small>${total} 条上报样本</small></div>
+          <div><span>关爱对象线索</span><b>${it.careCount}<em>条</em></b><small>独居老人 / 留守儿童 / 残疾人等</small></div>
+        </div>
+        <div>
+          <div class="mood-bar">${dist.map(x => `<i style="width:${x.n / total * 100}%;background:${MOOD_COLOR[x.em]}" title="${x.em} ${x.n} 条"></i>`).join('')}</div>
+          <div class="mood-legend">${dist.map(x => `<span><i style="background:${MOOD_COLOR[x.em]}"></i>${x.em} ${x.n}</span>`).join('') || '<span>暂无上报样本</span>'}</div>
+          <div class="mood-cases">${(it.cases || []).length ? it.cases.map(cs => `<div class="mood-case" data-eval-jump="${cs.id}"><span class="tag mood-care">${ic('users')}${cs.careTags.join('、')}</span><b>${esc(cs.loc)}</b><span>${cs.emotion} ${cs.level} · ${cs.status}${cs.order ? ' · ' + cs.order : ''}</span></div>`).join('') : '<div class="mood-empty">本社区暂无涉及特殊群体的上报</div>'}</div>
+        </div>
+      </div>
+      <div class="mood-foot">${ic('info', 'ic-16')}<span>${esc(b.method || '')}。依据《成都市“十四五”城乡社区发展治理规划》（二十）强化社会心理危机干预。</span></div>`;
+  };
+  draw();
+  apiSend('GET', '/api/emotion/board').then(res => { EMOTION_BOARD = res; if (state.com === cid) draw(); }).catch(() => {});
 }
 
 /* ==========================================================================
@@ -2437,6 +2508,7 @@ function renderResident() {
             <div class="rw-ai"><span class="adot">${ic('sparkles')}</span>
               <div><b>AI 预识别 · 置信度 ${preset.conf.toFixed(2)}</b>
                 <span>${preset.aiScene} → ${preset.ind} ${(IND_MAP[preset.ind] || {}).name || ''} · 负向 · 建议：${preset.suggest}</span></div></div>
+            <div class="rw-mood" id="rsMood"></div>
             <div class="rw-form-foot">
               <span class="hint">${photos.length ? '提交后生成一条「待立案」评价，照片随评价进入后台评价中心由社区工作者核实转工单' : '请先上传至少 1 张现场照片，再提交上报'}</span>
               <button type="button" class="btn btn-primary" data-r-btn="report">${ic('send')}提交上报</button>
@@ -2507,6 +2579,7 @@ function renderResident() {
     </div>
   </div>`;
   if (state.client === 'resident') updateClientFoot();
+  setTimeout(rsMoodNow, 0);
 }
 
 function residentSubmit(kind) {
@@ -2545,7 +2618,7 @@ function residentSubmit(kind) {
     if ($('#page-evals.active')) renderEvals();
     if ($('#page-dashboard.active')) { renderDashEvals(); updateBadge(); }
     updateBadge();
-    toast(`上报成功：已生成 ${ev.id}（${ev.reporter || r.name} · 含 ${(ev.photos || []).length} 张现场照片），进入评价中心「待立案」队列`);
+    toast(`上报成功：已生成 ${ev.id}（${ev.reporter || r.name} · 含 ${(ev.photos || []).length} 张现场照片），进入评价中心「待立案」队列` + (ev.mood && ev.mood.needCare ? `；已识别到需要关爱（${(ev.mood.careTags || []).join('、') || ev.mood.emotion}），社区将优先处理` : ''));
   }).catch(err => toast('上报失败：' + err.message, { warn: true }));
 }
 
@@ -3016,7 +3089,7 @@ function handleClientClick(e, t, hit) {
 function bindEvents() {
   /* 客户端文本输入同步 */
   $('#content').addEventListener('input', e => {
-    if (e.target && e.target.id === 'rsText') state.resident.text = e.target.value;
+    if (e.target && e.target.id === 'rsText') { state.resident.text = e.target.value; rsMoodLater(); }
   });
   /* 社区端现场照片选择 / 发布活动类别联动封面 */
   $('#content').addEventListener('change', e => {
@@ -3157,6 +3230,7 @@ function bindEvents() {
     const cv = hit('[data-convert]'); if (cv) { e.stopPropagation(); convertEval(cv.dataset.convert); return; }
     const eo = hit('[data-eval-open]'); if (eo) { state.ev.q = ''; state.ev.cid = ''; state.ev.ch = ''; state.ev.status = ''; state.ev.page = 1; initEvalControls(); $('#evSearch').value = ''; $('#evCom').value = ''; $('#evDim').value = ''; $('#evStatus').value = ''; navigate('evals'); if (evals.some(x => x.id === eo.dataset.evalOpen)) selectEval(eo.dataset.evalOpen); return; }
     const er = hit('[data-eval-row]'); if (er) { selectEval(er.dataset.evalRow); return; }
+    const ej = hit('[data-eval-jump]'); if (ej) { const id = ej.dataset.evalJump; navigate('evals'); selectEval(id); return; }
     const ep = hit('[data-ev-page]'); if (ep) { if (ep.disabled) return; state.ev.page = Number(ep.dataset.evPage); renderEvalList(); return; }
     /* 评价详情操作 */
     const act = hit('[data-act]');

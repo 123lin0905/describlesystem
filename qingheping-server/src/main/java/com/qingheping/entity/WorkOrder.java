@@ -90,4 +90,12 @@ public class WorkOrder {
     /** 责任单位办结时上传的整改后现场照片（JSON 数组） */
     @Column(name = "after_photos", length = 2000)
     private String afterPhotos;
+
+    /** 关爱优先说明：情绪 / 关爱对象触发的紧急度升级记录 */
+    @Column(name = "care_note", length = 300)
+    private String careNote;
+
+    /** 关爱对象标签（随来源评价写入） */
+    @Column(name = "care_tags", length = 120)
+    private String careTags;
 }
