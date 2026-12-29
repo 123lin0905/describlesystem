@@ -28,6 +28,7 @@ public class EmotionService {
     private static final Map<String, Integer> MOOD = Map.of("满意", 95, "平和", 80, "不满", 62, "焦虑", 48, "愤怒", 38, "求助", 36, "无助", 28);
 
     private final EmotionAnalyzer analyzer;
+    private final RuleEmotionAnalyzer ruleAnalyzer;
     private final EvaluationRepository evalRepo;
     private final CommunityRepository communityRepo;
 
@@ -37,7 +38,15 @@ public class EmotionService {
 
     /** 识别并写入评价（不保存） */
     public EmotionResult apply(Evaluation e) {
-        EmotionResult r = analyzer.analyze(e.getText());
+        return write(e, analyzer.analyze(e.getText()));
+    }
+
+    /** 启动回填历史数据用规则引擎（不批量调用大模型，避免拖慢启动）；新上报走 {@link #apply} */
+    public EmotionResult applyQuick(Evaluation e) {
+        return write(e, ruleAnalyzer.analyze(e.getText()));
+    }
+
+    private EmotionResult write(Evaluation e, EmotionResult r) {
         e.setEmotion(r.emotion());
         e.setEmotionLevel(r.level());
         e.setCareTags(String.join(",", r.careTags()));
@@ -47,7 +56,7 @@ public class EmotionService {
     }
 
     public EmotionResult resultOf(Evaluation e) {
-        if (e.getEmotion() == null) return apply(e);
+        if (e.getEmotion() == null) return applyQuick(e);
         return new EmotionResult(e.getEmotion(), e.getEmotionLevel() == null ? 0 : e.getEmotionLevel(),
                 split(e.getCareTags()), split(e.getEmotionCues()), e.getEmotionEngine() == null ? "" : e.getEmotionEngine());
     }

@@ -1102,18 +1102,19 @@ function moodBlock(m) {
     </div>
     ${m.needCare ? `<div class="mood-banner mt-12">${ic('users', 'ic-16')}<div><b>关爱优先：转工单时紧急度自动上调一级</b><span>涉及重点关爱对象或居民处于求助 / 无助状态，建议同步上门探视、链接社工或心理服务。</span></div></div>` : ''}`;
 }
-/* 居民端：输入时实时预识别情绪（防抖 500ms） */
+/* 居民端：输入时实时预识别情绪（防抖 900ms，大模型约 3 秒返回） */
 let __moodTimer = 0, __moodSeq = 0;
-function rsMoodLater() { clearTimeout(__moodTimer); __moodTimer = setTimeout(rsMoodNow, 500); }
+function rsMoodLater() { clearTimeout(__moodTimer); __moodTimer = setTimeout(rsMoodNow, 900); }
 function rsMoodNow() {
   const box = $('#rsMood'), ta = $('#rsText'); if (!box || !ta) return;
   const text = ta.value.trim(); if (!text) { box.innerHTML = ''; return; }
   const seq = ++__moodSeq;
+  if (!box.innerHTML.trim()) box.innerHTML = `<span class="adot">${ic('sparkles')}</span><div><b>情绪识别中…</b><span>正在分析情绪与关爱对象</span></div>`;
   apiSend('POST', '/api/emotion/analyze', { text }).then(m => {
     if (seq !== __moodSeq || !$('#rsMood')) return;
     $('#rsMood').innerHTML = `<span class="adot" style="background:${(MOOD_COLOR[m.emotion] || '#5B9BF8')}1F;color:${MOOD_COLOR[m.emotion] || '#5B9BF8'}">${ic('users')}</span>
       <div><b>情绪识别 · ${m.emotion}${m.negative ? ' · 强度 ' + m.level : ''}${(m.careTags || []).length ? ' · 关爱对象：' + m.careTags.join('、') : ''}</b>
-      <span>${m.needCare ? '已识别到需要优先关爱，提交后社区将优先处理并安排探视。' : '仅用于帮助社区更快理解你的诉求，不影响上报内容。'}${(m.cues || []).length ? ' 线索：' + m.cues.join('、') : ''}</span></div>`;
+      <span>${m.needCare ? '已识别到需要优先关爱，提交后工作人员将优先处理并安排探视。' : '仅用于帮助社区更快理解你的诉求，不影响上报内容。'}${(m.cues || []).length ? ' 线索：' + m.cues.join('、') : ''}<i style="font-style:normal;opacity:.7"> · ${esc(m.engine || '')}</i></span></div>`;
   }).catch(() => {});
 }
 /* 社区画像：居民情绪指数 */

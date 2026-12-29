@@ -55,7 +55,7 @@ public class EmotionInitializer implements CommandLineRunner {
         addCareScene();
         for (Evaluation e : evalRepo.findAll()) {
             if (e.getEmotion() == null) {
-                emotionService.apply(e);
+                emotionService.applyQuick(e);
                 evalRepo.save(e);
             }
         }
@@ -115,7 +115,7 @@ public class EmotionInitializer implements CommandLineRunner {
         e.setAi(ai);
         e.setSuggest(suggest);
         e.setReporter("演示居民");
-        emotionService.apply(e);
+        emotionService.applyQuick(e);
         evalRepo.save(e);
     }
 }
