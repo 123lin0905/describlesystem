@@ -1886,7 +1886,8 @@ function renderBigScreen() {
   $('#bsAlerts').innerHTML = alerts.map(a => `<div class="bs-alert ${a.warn ? 'warn' : ''}"><span class="ai">${ic(a.warn ? 'clock' : 'alert')}</span><div><b>${a.t}</b><span>${a.d}</span></div></div>`).join('');
   updateBadge();
 }
-const BS_SHORT = { A1: ['形态', '改善'], A2: ['业态', '提升'], A3: ['生态', '优化'], A4: ['文态', '塑造'], B1: ['自治'], B2: ['法治'], B3: ['德治'], B4: ['共治'], B5: ['智治'], B6: ['综治'], C1: ['公共', '服务'], C2: ['便民', '服务'], C3: ['特色', '服务'], C4: ['志愿', '服务'] };
+const BS_SHORT = { A1: ['形态', '改善'], A2: ['业态', '提升'], A3: ['生态', '优化'], A4: ['文态', '塑造'], B1: ['自治'], B2: ['法治'], B3: ['德治'], B4: ['共治'], B5: ['智治'], B6: ['综治'], B7: ['小区', '治理'], C1: ['公共', '服务'], C2: ['便民', '服务'], C3: ['特色', '服务'], C4: ['志愿', '服务'], C5: ['关爱', '服务'] };
+const bsShort = code => BS_SHORT[code] || [(IND_MAP[code] && IND_MAP[code].short) || code];
 function bsRelations() {
   const rel = {};
   COMMUNITIES.forEach(c => {
@@ -1909,7 +1910,7 @@ function bsGraphSvg() {
   });
   /* 指标外环 */
   const outer = INDICATORS.map((it, i) => {
-    const a = (-90 + i * 360 / 14) * Math.PI / 180, R = 256;
+    const a = (-90 + i * 360 / INDICATORS.length) * Math.PI / 180, R = 256;
     const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
     return { it, x, y };
   });
@@ -1951,7 +1952,7 @@ function bsGraphSvg() {
   /* 外圈指标节点 */
   outer.forEach(o => {
     const ch = CH_MAP[o.it.ch];
-    const lines = BS_SHORT[o.it.code];
+    const lines = bsShort(o.it.code);
     const ty = lines.length > 1 ? o.y - 2 : o.y + 3.5;
     const txt = lines.length > 1
       ? `<text x="${o.x}" y="${ty - 1}" text-anchor="middle" font-size="11" fill="#E4F8F5" font-weight="600">${lines[0]}</text><text x="${o.x}" y="${ty + 11}" text-anchor="middle" font-size="11" fill="#E4F8F5" font-weight="600">${lines[1]}</text>`
