@@ -3017,10 +3017,10 @@ function renderWorker() {
     const ev = pendingWorkerEvals().filter(e => e.cid === id).length;
     return `<button type="button" class="ww-com2 ${w.cid === id ? 'on' : ''}" data-w-com="${id}">
       <b>${esc(c.short)}社区</b>
-      <span class="n"><em>${open}</em>处置中</span><span class="n"><em>${ev}</em>待核实</span><span class="n ${care ? 'care' : 'zero'}"><em>${care}</em>关爱</span>
+      <div class="ww-com2-ns"><span class="n"><em>${open}</em>处置中</span><span class="n"><em>${ev}</em>待核实</span><span class="n ${care ? 'care' : 'zero'}"><em>${care}</em>关爱</span></div>
     </button>`;
   }).join('');
-  const recent = allOrders.slice().sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).slice(0, 4)
+  const recent = allOrders.slice().sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).slice(0, 3)
     .map(o => `<div class="ww-note"><i class="${o.careNote ? 'coral' : o.urgent === '紧急' ? 'amber' : 'sky'}"></i><div><b>${esc((COM_MAP[o.cid] || {}).short || '')}社区 · ${esc(o.loc)}</b><span>${o.careNote ? esc(o.careNote) : `${o.id} · ${o.urgent} · ${o.status} · 责任人 ${esc(o.owner || '')}`}</span><em>${esc((o.created || '').slice(5))}</em></div></div>`).join('');
   const tips = (role.tips || []).map(t => `<div class="ww-tip"><span class="ti ${t.tone}">${ic(t.ic)}</span><div><b>${esc(t.t)}</b><span>${esc(t.d)}</span></div></div>`).join('');
 
