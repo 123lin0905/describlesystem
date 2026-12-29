@@ -1148,12 +1148,19 @@ function renderComMood(cid) {
    ========================================================================== */
 let NOTICES = BOOT.notices || [];
 function residentNoticesHtml(cid) {
-  const list = NOTICES.filter(n => n.cid === cid).slice(0, 3);
-  if (!list.length) return '';
+  const mgr = isCadmin(), ui = state.cm || (state.cm = {});
+  const list = NOTICES.filter(n => n.cid === cid).slice(0, mgr ? 20 : 3);
+  if (!list.length && !mgr) return '';
   const tone = { '通知': 'tag-sky', '提醒': 'tag-amber', '公示': 'tag-teal' };
+  const form = mgr && ui.noticeForm ? `<div class="cm-form cm-grid" style="grid-template-columns:1fr 2fr">
+      ${cmField('类型', `<select id="cmNTag"><option>通知</option><option>提醒</option><option>公示</option></select>`)}
+      ${cmField('标题', `<input id="cmNTitle" maxlength="60" placeholder="公告标题">`)}
+      ${cmField('内容', `<textarea id="cmNContent" maxlength="600" placeholder="公告内容，本社区居民在社区端首页可见"></textarea>`)}
+      <div class="cm-acts" style="grid-column:1/-1"><button type="button" class="btn btn-primary btn-sm" data-cm="notice-save">${ic('send')}发布公告</button></div>
+    </div>` : '';
   return `<div class="card rw-card rw-notices" id="rsNotices">
-    <div class="card-h"><div><div class="card-title">社区公告</div><div class="card-sub">由本社区管理员发布</div></div></div>
-    <div class="card-b">${list.map(n => `<div class="rw-notice"><span class="tag ${tone[n.tag] || 'tag-gray'}">${esc(n.tag)}</span><div><b>${esc(n.title)}</b><p>${esc(n.content)}</p><em>${esc(n.author || '')} · ${esc((n.createdAt || '').slice(5))}</em></div></div>`).join('')}</div>
+    <div class="card-h"><div><div class="card-title">社区公告</div><div class="card-sub">由本社区管理员发布${mgr ? ' · 你可以在这里直接发布或撤回' : ''}</div></div>${mgr ? `<button type="button" class="btn btn-primary btn-sm" data-cm="notice-toggle">${ic(ui.noticeForm ? 'x' : 'plus')}${ui.noticeForm ? '收起' : '发布公告'}</button>` : ''}</div>
+    <div class="card-b">${form}${list.map(n => `<div class="rw-notice"><span class="tag ${tone[n.tag] || 'tag-gray'}">${esc(n.tag)}</span><div><b>${esc(n.title)}</b><p>${esc(n.content)}</p><em>${esc(n.author || '')} · ${esc((n.createdAt || '').slice(5))}</em></div>${mgr ? `<button type="button" class="btn btn-ghost btn-sm" data-cm="notice-del" data-id="${n.id}">撤回</button>` : ''}</div>`).join('') || '<div class="rw-empty">暂未发布公告</div>'}</div>
   </div>`;
 }
 function loadCadmin(force) {
@@ -1166,7 +1173,6 @@ function renderCadmin() {
   if (!isCadmin()) { el.innerHTML = `<div class="empty">${ic('shield')}仅社区管理员账号可使用社区管理功能</div>`; return; }
   if (!state.cadminData) { el.innerHTML = `<div class="empty">${ic('refresh')}正在加载本社区管理数据…</div>`; loadCadmin(true).then(renderCadmin).catch(err => { el.innerHTML = `<div class="empty">${ic('alert')}加载失败：${esc(err.message)}</div>`; }); return; }
   const d = state.cadminData, cid = d.cid, c = COM_MAP[cid] || COMMUNITIES[0];
-  const parts = (c.live && c.live.parts) || null;
   const weak = weakInds(c, 3);
   const ui = state.cm || (state.cm = {});
   /* 1 治理看板 */
@@ -1178,16 +1184,10 @@ function renderCadmin() {
   }).join('');
   const board = `<div class="cm-board">
     <div class="card cm-score">
+      <div class="card-h"><div><div class="card-title">本社区 Top3 短板与整改建议</div><div class="card-sub">${esc(c.short)}社区 · 综合 ${c.comp.toFixed(1)} 分 · 全区第 ${c.rank} / 6（得分构成见社区首页）</div></div></div>
       <div class="card-b">
-        <div class="cm-score-top"><div><span>${esc(c.short)}社区 · 综合得分</span><b>${c.comp.toFixed(1)}<small>分</small></b><em>${c.grade} · 全区第 ${c.rank} / 6</em></div>${gradeTag(c.grade)}</div>
-        <div class="cm-parts">
-          <div><span>客观本底 55%</span><b>${c.obj.toFixed(1)}</b><i>区均 ${AVG.obj.toFixed(1)}</i></div>
-          <div><span>居民满意度 20%</span><b>${c.sat.toFixed(1)}</b><i>区均 ${AVG.sat.toFixed(1)}</i></div>
-          <div><span>处置响应 15%</span><b>${(parts ? parts.handle.score : 85).toFixed(1)}</b><i>${parts ? esc(parts.handle.label) : ''}</i></div>
-          <div><span>活动参与 10%</span><b>${(parts ? parts.act.score : 60).toFixed(1)}</b><i>${parts ? esc(parts.act.label) : ''}</i></div>
-        </div>
         <div class="cm-weak">${weak.map((w, i) => `<div class="issue"><span class="no">${i + 1}</span><div class="issue-body"><h4>${w.code} ${w.name}<span class="tag tag-gray">权重 ${w.weight} 分</span></h4><p>得分 ${w.score}，低于区均 ${Math.abs(w.gap)} 分。${esc(ADVICE_MAP[w.code] || '')}</p></div></div>`).join('')}</div>
-        <div class="notice mt-12">${ic('shield', 'ic-16')}<div>社区是被评价方：本页只能查看得分，不能修改。客观数据请在「数据填报」提交，由区级总评端审核后折算。</div></div>
+        <div class="notice mt-12">${ic('shield', 'ic-16')}<div>社区是被评价方：只能查看得分，不能修改。客观数据请在「数据填报」提交，由区级总评端审核后折算。</div></div>
       </div>
     </div>
     <div class="card"><div class="card-h"><div><div class="card-title">16 项客观指标 · 本社区 vs 区均</div><div class="card-sub">按得分升序 · 橙色竖线为区均</div></div></div><div class="card-b"><div class="bars">${bars}</div></div></div>
@@ -1235,14 +1235,6 @@ function renderCadmin() {
       ${cmField('情况说明', `<input id="cmCareNote" maxlength="300" placeholder="身体、家庭、需求">`)}
       <div class="cm-acts" style="grid-column:1/-1"><button type="button" class="btn btn-ghost btn-sm" data-cm="care-cancel">取消</button><button type="button" class="btn btn-primary btn-sm" data-cm="care-save">${ic('check')}保存建档</button></div>
     </div>` : '';
-  /* 5 公告 */
-  const noticeList = d.notices.map(n => `<div class="rw-notice"><span class="tag tag-gray">${esc(n.tag)}</span><div><b>${esc(n.title)}</b><p>${esc(n.content)}</p><em>${esc(n.author || '')} · ${esc(n.createdAt || '')}</em></div><button type="button" class="btn btn-ghost btn-sm" data-cm="notice-del" data-id="${n.id}">撤回</button></div>`).join('') || '<div class="rw-empty">暂未发布公告</div>';
-  const noticeForm = `<div class="cm-form cm-grid">
-      ${cmField('类型', `<select id="cmNTag"><option>通知</option><option>提醒</option><option>公示</option></select>`)}
-      ${cmField('标题', `<input id="cmNTitle" maxlength="60" placeholder="公告标题">`)}
-      ${cmField('内容', `<textarea id="cmNContent" maxlength="600" placeholder="公告内容，本社区居民在社区端首页可见"></textarea>`)}
-      <div class="cm-acts" style="grid-column:1/-1"><button type="button" class="btn btn-primary btn-sm" data-cm="notice-save">${ic('send')}发布公告</button></div>
-    </div>`;
   /* 6 数据填报 */
   const repByInd = {};
   d.reports.forEach(r => { if (!repByInd[r.ind]) repByInd[r.ind] = r; });
@@ -1280,8 +1272,6 @@ function renderCadmin() {
       ${careForm}
       <table class="tbl cm-tbl"><thead><tr><th>对象</th><th>类别</th><th>情况</th><th>最近巡访</th><th>巡访状态</th><th></th></tr></thead><tbody>${careRows || '<tr><td colspan="6" class="muted">暂无关爱对象</td></tr>'}</tbody></table>
     </div></div>
-  <div class="card mt-20" id="cmNotice"><div class="card-h"><div><div class="card-title">社区公告</div><div class="card-sub">发布后本社区居民在社区端首页可见</div></div></div><div class="card-b cm-notice">${noticeForm}<div class="cm-notice-list">${noticeList}</div></div></div>
-  ${workerActivitiesHtml()}
   <div class="card mt-20" id="cmReport"><div class="card-h"><div><div class="card-title">客观数据填报</div><div class="card-sub">按采集模板填报 16 项指标原始数据 · 提交区级总评端审核，采纳后才写入得分（社区不能自行改分）</div></div></div>
     <div class="card-b"><table class="tbl cm-tbl"><thead><tr><th style="width:36%">指标与观测点</th><th class="num">当前得分</th><th>最近填报</th><th>操作</th></tr></thead><tbody>${repRows}</tbody></table></div></div>
   <div class="card mt-20" id="cmResidents"><div class="card-h"><div><div class="card-title">居民管理</div><div class="card-sub">本社区注册居民 · 核验入驻身份 · 手机号已脱敏</div></div></div>
@@ -1292,7 +1282,7 @@ function cadminClick(t, hit) {
   const b = hit('[data-cm]'); if (!b) return false;
   const act = b.dataset.cm, id = b.dataset.id, ui = state.cm || (state.cm = {});
   const val = sel => (($(sel) || {}).value || '').trim();
-  const done = (msg, d) => loadCadmin(true).then(() => { renderCadmin(); if (msg) toast(msg); });
+  const done = (msg, d) => loadCadmin(true).then(() => { if (state.page === 'resident') renderResident(); else renderCadmin(); if (msg) toast(msg); });
   const fail = err => toast('操作失败：' + err.message, { warn: true });
   if (act === 'fb-open') { ui.fbTask = +id; renderCadmin(); }
   else if (act === 'fb-cancel') { ui.fbTask = null; renderCadmin(); }
@@ -1304,7 +1294,8 @@ function cadminClick(t, hit) {
   else if (act === 'care-save') apiSend('POST', '/api/cadmin/care', { name: val('#cmCareName'), group: val('#cmCareGroup'), address: val('#cmCareAddr'), level: val('#cmCareLevel'), visitCycle: val('#cmCareCycle'), note: val('#cmCareNote'), evalId: ui.careEval || '' }).then(() => { ui.careForm = false; return done('已建档，纳入定期巡访'); }).catch(fail);
   else if (act === 'visit-open') { ui.visit = +id; renderCadmin(); const f = $('#cmVisit'); if (f) f.focus(); }
   else if (act === 'visit-save') apiSend('POST', `/api/cadmin/care/${id}/visit`, { note: val('#cmVisit') }).then(() => { ui.visit = null; return done('巡访已记录'); }).catch(fail);
-  else if (act === 'notice-save') apiSend('POST', '/api/cadmin/notices', { tag: val('#cmNTag'), title: val('#cmNTitle'), content: val('#cmNContent') }).then(n => { NOTICES.unshift(n); return done('公告已发布，本社区居民可见'); }).catch(fail);
+  else if (act === 'notice-toggle') { ui.noticeForm = !ui.noticeForm; renderResident(); }
+  else if (act === 'notice-save') apiSend('POST', '/api/cadmin/notices', { tag: val('#cmNTag'), title: val('#cmNTitle'), content: val('#cmNContent') }).then(n => { NOTICES.unshift(n); ui.noticeForm = false; return done('公告已发布，本社区居民可见'); }).catch(fail);
   else if (act === 'notice-del') apiSend('DELETE', `/api/cadmin/notices/${id}`).then(() => { NOTICES = NOTICES.filter(x => x.id !== +id); return done('公告已撤回'); }).catch(fail);
   else if (act === 'rep-open') { ui.rep = id; renderCadmin(); }
   else if (act === 'rep-cancel') { ui.rep = null; renderCadmin(); }
@@ -1627,7 +1618,7 @@ const ACT_COVERS = [
 
 function canPublishActivity() { return isCadmin(); }
 /* 活动管理卡片所在页面重绘（已迁入社区端 · 社区管理） */
-function renderActHost() { if (state.page === 'cadmin') renderCadmin(); else if (state.page === 'worker') renderWorker(); }
+function renderActHost() { if (state.page === 'resident') renderResident(); else if (state.page === 'cadmin') renderCadmin(); else if (state.page === 'worker') renderWorker(); }
 
 function actCard(a, me, compact, admin) {
   const c = COM_MAP[a.cid] || {};
@@ -1670,7 +1661,14 @@ function actCard(a, me, compact, admin) {
   } else {
     btn = `<span class="rw-state done">${ic('check')}已举办</span>`;
   }
-  const signNames = admin ? (a.signupUids || []).map(uid => accountLabel(uid)).filter(Boolean) : [];
+  /* 社区管理员在社区端活动列表里直接管理（与居民看到的是同一份列表，不再单独做一个管理页） */
+  if (!admin && !compact && canPublishActivity()) {
+    const mops = cancelled
+      ? [`<button type="button" class="btn btn-outline btn-sm" data-act-online="${a.id}">${ic('refresh')}重新上架</button>`]
+      : st !== '已举办' ? [`<button type="button" class="btn btn-ghost btn-sm" data-act-edit="${a.id}" title="编辑">${ic('edit')}</button>`, `<button type="button" class="btn btn-ghost btn-sm" data-act-offline="${a.id}" title="下架">${ic('x')}</button>`] : [];
+    if (mops.length) btn += `<span class="rw-act-ops">${mops.join('')}</span>`;
+  }
+  const signNames = (admin || (!compact && canPublishActivity())) ? (a.signupUids || []).map(uid => accountLabel(uid)).filter(Boolean) : [];
   return `<div class="rw-act-card${cancelled ? ' off' : ''}">
     <div class="rw-act-cover" data-photo-view="${esc(a.cover)}" title="点击查看大图">
       <img src="${esc(a.cover)}" alt="${esc(a.title)}" loading="lazy">
@@ -1689,7 +1687,7 @@ function actCard(a, me, compact, admin) {
         <span>${ic('pin')}${esc(a.location)}</span>
         ${compact ? '' : `<span>${ic('building')}${esc(a.host || '')}</span>`}
       </div>
-      ${admin && signNames.length ? `<div class="ac-sign-names">已报名：${signNames.map(n => `<i>${esc(n)}</i>`).join('')}${(a.signupCount > signNames.length) ? `<span>等 ${a.signupCount} 人</span>` : ''}</div>` : ''}
+      ${signNames.length ? `<div class="ac-sign-names">已报名：${signNames.map(n => `<i>${esc(n)}</i>`).join('')}${(a.signupCount > signNames.length) ? `<span>等 ${a.signupCount} 人</span>` : ''}</div>` : ''}
       <div class="rw-act-foot">
         <div class="rw-act-count">已报名 <b>${a.signupCount || 0}</b><i> / ${a.capacity || '不限'} 人</i></div>
         ${btn}
@@ -1701,15 +1699,18 @@ function actCard(a, me, compact, admin) {
 /* 社区端活动：每个社区端只展示本社区活动（不再展示其他社区活动） */
 function residentActivitiesHtml(c) {
   const r = state.resident;
+  const mgr = canPublishActivity();
+  if (mgr) loadAccounts(false);
   const mineActs = ACTIVITIES
-    .filter(a => a.cid === c.id && !a.cancelled && a.status !== '已下架')
+    .filter(a => a.cid === c.id && (mgr || (!a.cancelled && a.status !== '已下架')))
     .sort((a, b) => String(b.heldAt || '').localeCompare(String(a.heldAt || '')));
   const openCount = mineActs.filter(a => a.status === '报名中').length;
   return `<div class="rw-acts" id="rsActivities">
     <div class="rw-acts-head">
       <div><b>${ic('calendar')}社区活动 · 邻里风采</b><span>${esc(c.name)}的活动与报名 · 本社区端仅展示本社区活动（共 ${mineActs.length} 场），配图为本地生成的社区活动示意图，报名实时写入数据库</span></div>
-      <span class="tag tag-teal tag-dot">${openCount} 场可报名</span>
+      <div style="display:flex;gap:8px;align-items:center"><span class="tag tag-teal tag-dot">${openCount} 场可报名</span>${mgr ? `<button type="button" class="btn btn-primary btn-sm" id="wActNewBtn">${ic(state.act.form ? 'x' : 'plus')}${state.act.form ? '收起表单' : '发布活动'}</button>` : ''}</div>
     </div>
+    ${mgr && state.act.form ? `<div style="padding:0 18px">${activityFormHtml()}</div>` : ''}
     <div class="rw-act-block">
       <div class="rw-act-block-h"><b>${esc(c.short)}社区活动（${mineActs.length} 场）</b><span>点击图片可查看大图</span></div>
       ${mineActs.length

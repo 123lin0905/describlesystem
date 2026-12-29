@@ -7,4 +7,7 @@ package com.qingheping.emotion;
  */
 public interface EmotionAnalyzer {
     EmotionResult analyze(String text);
+
+    /** 当前生效的识别引擎名称（社区情绪指数卡片展示） */
+    default String engineName() { return RuleEmotionAnalyzer.ENGINE; }
 }

@@ -134,7 +134,7 @@ public class EmotionService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("districtIndex", nAll > 0 ? round1(sumAll / nAll) : null);
         out.put("emotions", EMOTIONS);
-        out.put("engine", RuleEmotionAnalyzer.ENGINE);
+        out.put("engine", analyzer.engineName());
         out.put("method", "每条居民上报按情绪折算心情分（满意 95、平和 80、不满 62、焦虑 48、愤怒 38、求助 36、无助 28），负面情绪强度每高于 50 一分再扣 0.3 分，取社区平均；仅作辅助观察，不计入综合分");
         out.put("items", items);
         return out;

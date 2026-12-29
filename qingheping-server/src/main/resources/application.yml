@@ -39,6 +39,12 @@ spring:
 # 现场照片本地上传目录（相对启动目录，映射为 /uploads/**）
 qingheping:
   upload-dir: ./uploads
+  # 大模型情绪识别（OpenAI 兼容接口）。密钥只放环境变量 QH_LLM_API_KEY，不要提交到仓库；三项都配置后才启用，否则用规则引擎
+  llm:
+    base-url: ${QH_LLM_BASE_URL:}
+    api-key: ${QH_LLM_API_KEY:}
+    model: ${QH_LLM_MODEL:}
+    timeout-seconds: 12
 
 logging:
   level:
