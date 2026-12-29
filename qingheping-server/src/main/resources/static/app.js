@@ -277,11 +277,12 @@ function navigate(page, opt = {}) {
   if (page === 'community') renderCommunity();
   if (page === 'analysis') renderAnalysis();
   if (page === 'reports') renderReports();
-  if (page === 'qa') { if (!state.qa.msgs.length) initQA(); }
+  if (page === 'qa') { if (!state.qa.inited) { state.qa.inited = true; initQA(); } else if (!state.qa.msgs.length) initQA(); }
   if (page === 'settings') renderSettings(state.setTab);
   if (page === 'resident') renderResident();
   if (page === 'worker') renderWorker();
   if (page === 'cadmin') renderCadmin();
+  aiSync();
 }
 
 /* ==========================================================================
@@ -1556,10 +1557,14 @@ function toggleReport() { state.reportOpen = !state.reportOpen; applyReportOpen(
    知识问答
    ========================================================================== */
 function initQA() {
-  state.qa.msgs = [{ role: 'ai', html: `你好，我是<strong>青禾评评价知识助手</strong>（关键词匹配知识库，非大模型）。已加载三章十六项客观指标、满意度六微指数、采集模板与实时综评口径；其中「综合分怎么算」「等级如何划分」按当前数据库实时分数生成答案。<br>可以问我：综合分怎么算、指标权重如何分配、六微指数有哪些、当前数据能否用于真实排名。` }];
+  const prof = aiProfile();
+  state.qa.msgs = [{ role: 'ai', html: esc(prof ? prof.greeting : '你好，我是区级治理参谋。') }];
   state.qa.sources = KB[0].sources; state.qa.cases = KB[0].cases;
+  const qe = $('#qaEngine'); if (qe && prof) qe.textContent = '全区实时评分、工单与情绪数据 + 评价知识库 · ' + prof.engine;
   renderQA();
-  $('#qaChips').innerHTML = KB_SUGGESTIONS.map(q => `<button class="qa-chip" data-qa-ask="${esc(q)}">${q}</button>`).join('');
+  $('#qaChips').innerHTML = (prof ? prof.suggestions : KB_SUGGESTIONS).map(q => `<button class="qa-chip" data-qa-ask="${esc(q)}">${esc(q)}</button>`).join('');
+  if (state.qaBound) return;
+  state.qaBound = true;
   $('#qaForm').addEventListener('submit', e => {
     e.preventDefault();
     const v = $('#qaInput').value.trim(); if (!v) return;
@@ -1576,25 +1581,97 @@ function renderQA() {
   renderQASide();
 }
 function renderQASide() {
-  $('#qaSources').innerHTML = state.qa.sources.length ? state.qa.sources.map(s => `<div class="qa-src" data-sid="${s.id}"><div><span class="no">${s.no}</span><b>${s.title}</b></div><div class="meta"><span>${s.meta}</span><span class="tag tag-teal" style="height:18px;font-size:10px">${s.rel}</span></div><p>${s.text}</p></div>`).join('') : '<div class="empty" style="padding:20px 8px">暂无引用来源</div>';
+  $('#qaSources').innerHTML = state.qa.sources.length ? state.qa.sources.map(s => `<div class="qa-src" data-sid="${s.id || ''}"><div><span class="no">${s.no}</span><b>${esc(s.title)}</b></div><div class="meta"><span>${esc(s.meta || '')}</span></div></div>`).join('') : '<div class="empty" style="padding:14px 8px">暂无引用</div>';
   $('#qaCases').innerHTML = state.qa.cases.length ? state.qa.cases.map(c => `<div class="qa-case"><i></i><span>${c}</span></div>`).join('') : '<div class="empty" style="padding:14px 8px">暂无相关案例</div>';
 }
 function askQA(text) {
   if (state.qa.busy) return;
-  state.qa.msgs.push({ role: 'user', html: esc(text) });
+  state.qa.msgs.push({ role: 'user', html: esc(text), text });
   state.qa.busy = true; renderQA();
-  setTimeout(() => {
-    const t = text.toLowerCase();
-    const kb = KB.find(k => k.keys.some(key => t.includes(key.toLowerCase())));
-    if (kb) {
-      state.qa.msgs.push({ role: 'ai', html: kb.answer });
-      state.qa.sources = kb.sources; state.qa.cases = kb.cases;
-    } else {
-      state.qa.msgs.push({ role: 'ai', html: `这个问题我暂时没有在已加载的知识范围内找到确切依据。你可以试着问我：<br>· 综合得分是怎么计算的？<br>· 客观指标权重怎么分配？<br>· 六微指数包含哪些维度？<br>· 当前数据能用于真实排名吗？` });
-      state.qa.sources = KB[0].sources; state.qa.cases = KB[0].cases;
-    }
-    state.qa.busy = false; renderQA();
-  }, 620);
+  const history = state.qa.msgs.filter(m => m.text).slice(-10).map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.text }));
+  apiSend('POST', '/api/ai/chat', { messages: history }).then(res => {
+    state.qa.msgs.push({ role: 'ai', html: aiMd(res.answer) + `<div class="ai-meta">${esc(res.engine || '')}</div>`, text: res.answer });
+    state.qa.sources = (res.sources || []).map((t, i) => ({ no: i + 1, title: t, meta: i === 0 ? '系统实时数据' : '评价知识库' }));
+    const kb = KB.find(k => (res.sources || []).some(t => t.includes(k.q || '@@')));
+    state.qa.cases = kb ? kb.cases : [];
+  }).catch(err => {
+    state.qa.msgs.push({ role: 'ai', html: esc('暂时无法回答：' + err.message) });
+  }).finally(() => { state.qa.busy = false; renderQA(); });
+}
+
+/* ==========================================================================
+   各端 AI 助手（浮窗）：同一大模型，按登录身份切换角色与可见数据
+   ========================================================================== */
+function aiProfile(force) {
+  if (!state.session) return null;
+  if (state.ai && state.ai.profile && !force) return state.ai.profile;
+  try {
+    const p = apiSync('GET', '/api/ai/profile');
+    state.ai = state.ai || { msgs: [], busy: false };
+    state.ai.profile = p;
+    return p;
+  } catch (e) { return null; }
+}
+function aiMd(t) {
+  const lines = esc(String(t || '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').split('\n');
+  let html = '', inList = false;
+  for (const raw of lines) {
+    const l = raw.trim();
+    const m = l.match(/^(?:[-•·*]|\d+[.、)])\s*(.+)$/);
+    if (m) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${m[1]}</li>`; continue; }
+    if (inList) { html += '</ul>'; inList = false; }
+    if (/^#{1,4}\s/.test(l)) { html += `<p><b>${l.replace(/^#{1,4}\s/, '')}</b></p>`; continue; }
+    if (l) html += `<p>${l}</p>`;
+  }
+  if (inList) html += '</ul>';
+  return html;
+}
+function aiSync() {
+  const fab = $('#aiFab'); if (!fab) return;
+  const on = !!state.session && state.page !== 'qa';
+  fab.style.display = on ? '' : 'none';
+  if (!on) aiOpen(false);
+  const p = state.session ? aiProfile() : null;
+  if (p) $('#aiFabLabel').textContent = p.name.replace(/^青禾 · /, '');
+}
+function aiOpen(open) {
+  const panel = $('#aiPanel'); if (!panel) return;
+  state.ai = state.ai || { msgs: [], busy: false };
+  state.ai.open = open;
+  panel.classList.toggle('open', !!open);
+  panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+  $('#aiFab').classList.toggle('on', !!open);
+  if (open) { aiRender(); setTimeout(() => { const i = $('#aiInput'); if (i) i.focus(); }, 60); }
+}
+function aiRender() {
+  const p = aiProfile(); if (!p) return;
+  const st = state.ai;
+  $('#aiName').textContent = p.name;
+  $('#aiEngine').textContent = `${p.title} · ${p.engine}`;
+  let html = `<div class="ai-msg ai"><div class="ai-bubble">${esc(p.greeting)}</div></div>`;
+  html += st.msgs.map(m => `<div class="ai-msg ${m.role}"><div class="ai-bubble">${m.role === 'ai' ? aiMd(m.text) + (m.sources && m.sources.length ? `<div class="ai-src">${ic('book')}${m.sources.map(esc).join(' · ')}</div>` : '') : esc(m.text)}</div></div>`).join('');
+  if (st.busy) html += `<div class="ai-msg ai"><div class="ai-bubble"><span class="qa-typing"><i></i><i></i><i></i></span></div></div>`;
+  const body = $('#aiBody'); body.innerHTML = html; body.scrollTop = body.scrollHeight;
+  $('#aiChips').innerHTML = st.msgs.length ? '' : p.suggestions.map(q => `<button type="button" data-ai-ask="${esc(q)}">${esc(q)}</button>`).join('');
+}
+function aiAsk(text) {
+  const st = state.ai; if (!text || st.busy) return;
+  st.msgs.push({ role: 'user', text });
+  st.busy = true; aiRender();
+  const history = st.msgs.slice(-10).map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.text }));
+  apiSend('POST', '/api/ai/chat', { messages: history })
+    .then(res => st.msgs.push({ role: 'ai', text: res.answer, sources: res.sources }))
+    .catch(err => st.msgs.push({ role: 'ai', text: '暂时无法回答：' + err.message }))
+    .finally(() => { st.busy = false; aiRender(); });
+}
+function bindAi() {
+  const fab = $('#aiFab'); if (!fab) return;
+  fab.addEventListener('click', () => aiOpen(!(state.ai && state.ai.open)));
+  $('#aiClose').addEventListener('click', () => aiOpen(false));
+  $('#aiClear').addEventListener('click', () => { if (state.ai) { state.ai.msgs = []; aiRender(); } });
+  $('#aiForm').addEventListener('submit', e => { e.preventDefault(); const i = $('#aiInput'); const v = i.value.trim(); if (!v) return; i.value = ''; aiAsk(v); });
+  $('#aiInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#aiForm').requestSubmit(); } });
+  $('#aiChips').addEventListener('click', e => { const b = e.target.closest('[data-ai-ask]'); if (b) aiAsk(b.dataset.aiAsk); });
 }
 
 /* ==========================================================================
@@ -2328,7 +2405,7 @@ function syncLoginClient() {
 /* 登录 / 注册成功后把数据库账号身份写入会话，并重置该端的草稿状态 */
 function applySession(res) {
   state.session = res;
-  state.cadminData = null; state.cm = {};
+  state.cadminData = null; state.cm = {}; state.ai = { msgs: [], busy: false }; state.qa.msgs = []; state.qa.inited = false;
   setApiToken(res.token || '');
   const u = res.user || {};
   if (res.client === 'resident') {
@@ -2360,6 +2437,7 @@ function doLogout() {
   state.accounts = null;
   Object.assign(state.resident, { uid: null, name: '', rated: false, photos: [] });
   toast('已退出登录');
+  state.ai = { msgs: [], busy: false }; aiSync();
   setTimeout(() => openLogin(state.client), 200);
 }
 
@@ -3315,6 +3393,7 @@ function handleClientClick(e, t, hit) {
 }
 
 function bindEvents() {
+  bindAi();
   document.addEventListener('click', e => {
     const lf = e.target.closest('[data-login-fill]'); if (!lf) return;
     const acc = $('#loginAccount'), pwd = $('#loginPwd');

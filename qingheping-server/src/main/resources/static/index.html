@@ -429,14 +429,14 @@
         <div class="page-head">
           <div>
             <h1>知识问答</h1>
-            <p>基于知识库关键词匹配的回答（非大模型）<span class="sep"></span>每条回答附带引用来源</p>
+            <p>区级治理参谋：大模型结合全区实时数据与评价知识库作答<span class="sep"></span>每条回答附带引用来源</p>
           </div>
         </div>
         <div class="qa-layout">
           <div class="card qa-main">
             <div class="qa-main-h">
               <span class="qa-bot"><svg class="ic ic-20"><use href="#i-sparkles"></use></svg></span>
-              <div><b>青禾评 · 评价知识助手</b><span>已加载《客观指标 16 项》《满意度六微指数》《社区评分快照》《采集模板》· 关键词匹配（非大模型）</span></div>
+              <div><b>青禾 · 区级治理参谋</b><span id="qaEngine">全区实时评分、工单与情绪数据 + 评价知识库 · 大模型作答</span></div>
             </div>
             <div class="qa-chat" id="qaChat"></div>
             <div class="qa-chips" id="qaChips"></div>
@@ -775,6 +775,23 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- 各端 AI 助手（同一大模型，按登录身份切换角色） -->
+<button type="button" class="ai-fab" id="aiFab" aria-label="打开 AI 助手"><svg class="ic"><use href="#i-sparkles"></use></svg><span id="aiFabLabel">AI 助手</span></button>
+<div class="ai-panel" id="aiPanel" aria-hidden="true">
+  <div class="ai-head">
+    <span class="ai-bot"><svg class="ic"><use href="#i-sparkles"></use></svg></span>
+    <div class="ai-id"><b id="aiName">AI 助手</b><span id="aiEngine"></span></div>
+    <button type="button" class="ai-x" id="aiClear" title="清空对话"><svg class="ic"><use href="#i-refresh"></use></svg></button>
+    <button type="button" class="ai-x" id="aiClose" title="关闭"><svg class="ic"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="ai-body" id="aiBody"></div>
+  <div class="ai-chips" id="aiChips"></div>
+  <form class="ai-input" id="aiForm">
+    <textarea id="aiInput" rows="1" placeholder="输入问题，Enter 发送" autocomplete="off"></textarea>
+    <button type="submit" class="ai-send" title="发送"><svg class="ic"><use href="#i-send"></use></svg></button>
+  </form>
 </div>
 
 <!-- 客户端通用弹窗：社区端公开摘要 / 社区工作台工单详情 -->

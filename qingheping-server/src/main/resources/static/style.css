@@ -1787,3 +1787,46 @@ input[type=range].range::-webkit-slider-thumb{-webkit-appearance:none;width:16px
 .dr-h{font-size:13px;font-weight:650;color:var(--ink);margin-bottom:8px}
 .dr-grid .cm-grid{grid-template-columns:1fr 1fr}
 @media (max-width:1100px){.cm-board,.cm-notice,.dr-grid{grid-template-columns:1fr}.cm-kpis{grid-template-columns:1fr 1fr}}
+
+/* 各端 AI 助手浮窗 */
+.ai-fab{position:fixed;right:26px;bottom:26px;z-index:900;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px 0 14px;border:none;border-radius:999px;background:linear-gradient(135deg,#0E9E8C,#13B7A0);color:#fff;font-size:14px;font-weight:650;box-shadow:0 12px 28px rgba(14,158,140,.35);cursor:pointer;transition:.2s}
+.ai-fab .ic{width:20px;height:20px}
+.ai-fab:hover{transform:translateY(-2px)}
+.ai-fab.on{background:#0B3B3F}
+#loginScreen.open ~ .ai-fab,body:has(#loginScreen.open) .ai-fab,body:has(#bigscreen.open) .ai-fab{display:none !important}
+.ai-panel{position:fixed;right:26px;bottom:86px;z-index:901;width:400px;max-width:calc(100vw - 32px);height:min(600px,calc(100vh - 120px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(11,59,63,.22);opacity:0;transform:translateY(14px) scale(.98);pointer-events:none;transition:.2s}
+.ai-panel.open{opacity:1;transform:none;pointer-events:auto}
+.ai-head{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 16px;border-bottom:1px solid var(--line-2);background:linear-gradient(160deg,#ECF9F6,#fff);border-radius:20px 20px 0 0}
+.ai-bot{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#0E9E8C,#13B7A0);color:#fff}
+.ai-bot .ic{width:19px;height:19px}
+.ai-id{flex:1;min-width:0}
+.ai-id b{display:block;font-size:14.5px;color:var(--ink)}
+.ai-id span{display:block;font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-x{width:30px;height:30px;border:none;background:transparent;border-radius:9px;color:var(--t3);cursor:pointer;display:grid;place-items:center}
+.ai-x:hover{background:var(--line-2);color:var(--ink)}
+.ai-x .ic{width:16px;height:16px}
+.ai-body{flex:1;overflow-y:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:10px;background:#FBFDFD}
+.ai-msg{display:flex}
+.ai-msg.user{justify-content:flex-end}
+.ai-bubble{max-width:88%;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.7;color:var(--ink);background:#fff;border:1px solid var(--line-2)}
+.ai-msg.user .ai-bubble{background:var(--teal);border-color:var(--teal);color:#fff;border-bottom-right-radius:4px}
+.ai-msg.ai .ai-bubble{border-bottom-left-radius:4px}
+.ai-bubble p{margin:0 0 4px}
+.ai-bubble p:last-child{margin-bottom:0}
+.ai-bubble ul{margin:2px 0 4px;padding-left:18px}
+.ai-bubble li{margin:2px 0}
+.ai-bubble code{font-size:12px;background:#EEF5F4;padding:1px 5px;border-radius:5px}
+.ai-src{display:flex;align-items:flex-start;gap:5px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:11px;color:var(--t3);line-height:1.5}
+.ai-src .ic{width:12px;height:12px;flex:none;margin-top:2px}
+.ai-meta{margin-top:6px;font-size:11px;color:var(--t3)}
+.ai-chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 14px 4px}
+.ai-chips:empty{display:none}
+.ai-chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;color:var(--t2);cursor:pointer;text-align:left}
+.ai-chips button:hover{border-color:var(--teal);color:var(--teal-d);background:var(--teal-l)}
+.ai-input{display:flex;align-items:flex-end;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line-2)}
+.ai-input textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font:inherit;font-size:13px;max-height:110px;outline:none}
+.ai-input textarea:focus{border-color:var(--teal)}
+.ai-send{width:38px;height:38px;border:none;border-radius:12px;background:var(--teal);color:#fff;cursor:pointer;display:grid;place-items:center}
+.ai-send .ic{width:17px;height:17px}
+.qa-bubble ul{margin:2px 0;padding-left:18px}
+.qa-bubble p{margin:0 0 4px}
