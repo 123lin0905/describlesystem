@@ -1,0 +1,28 @@
+# Maven & Java build outputs
+**/target/
+*.class
+*.log
+
+# Runtime upload directories
+qingheping-server/uploads/
+qingheping-server/uploads_*/
+
+# Local reports & report generation scratch files
+/report/
+*.docx
+*.pdf
+~$*
+
+# IDE, editor & workspace metadata
+.idea/
+.vscode/
+.workbuddy/
+*.iml
+*.miora
+
+# Node / Python / OS
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

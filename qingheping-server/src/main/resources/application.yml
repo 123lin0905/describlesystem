@@ -1,0 +1,46 @@
+server:
+  port: 8090
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: qingheping-server
+  datasource:
+    # 首次启动自动创建 qingheping 库；默认账号 root/root，可用环境变量 MYSQL_USER / MYSQL_PWD 覆盖
+    url: jdbc:mysql://localhost:3306/qingheping?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PWD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+    show-sql: false
+  jackson:
+    default-property-inclusion: always
+  web:
+    resources:
+      cache:
+        period: 0
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+  mvc:
+    problemdetails:
+      enabled: false
+
+# 现场照片本地上传目录（相对启动目录，映射为 /uploads/**）
+qingheping:
+  upload-dir: ./uploads
+
+logging:
+  level:
+    root: info
+    com.qingheping: info

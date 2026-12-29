@@ -1,0 +1,122 @@
+[
+  {
+    "cid": "hhc",
+    "title": "荷花池市场便民志愿服务日",
+    "category": "志愿服务",
+    "cover": "/media/activities/act-volunteer.jpg",
+    "summary": "义诊量血压、免费理发、磨刀修伞、政策咨询……社区能人摆摊、商户送服务，居民赶一场家门口的便民集市。",
+    "heldAt": "2026-12-30 09:00",
+    "location": "荷花池社区党群服务中心广场",
+    "host": "荷花池社区居委会 · 商户共治小组",
+    "status": "报名中",
+    "capacity": 60
+  },
+  {
+    "cid": "hhc",
+    "title": "垃圾分类进商圈 · 绿色生活我先行",
+    "category": "绿色共治",
+    "cover": "/media/activities/act-garbage.jpg",
+    "summary": "志愿者在分类驿站开展卡片投递游戏和桶边督导，商户与居民一起把可回收物、厨余垃圾分清楚。",
+    "heldAt": "2026-12-20 09:30",
+    "location": "荷花池市场北侧垃圾分类驿站",
+    "host": "荷花池社区居委会 · 商圈共治小组",
+    "status": "已举办",
+    "capacity": 40
+  },
+  {
+    "cid": "hhc",
+    "title": "商圈消防应急演练",
+    "category": "安全演练",
+    "cover": "/media/activities/act-fire.jpg",
+    "summary": "物业人员示范干粉灭火器使用，商户与居民分批实操灭火、疏散逃生，现场讲解消防通道管理要求。",
+    "heldAt": "2026-12-18 15:00",
+    "location": "荷花池市场东门广场",
+    "host": "荷花池社区居委会 · 微型消防站",
+    "status": "已举办",
+    "capacity": 50
+  },
+  {
+    "cid": "hhc",
+    "title": "荷花池商圈共治沙龙",
+    "category": "商圈共治",
+    "cover": "/media/activities/act-market.jpg",
+    "summary": "社区、市场管理方与商户代表围坐议事，围绕占道经营、停车秩序、门前三包收集需求清单，确定新一年共治项目。",
+    "heldAt": "2027-01-08 14:30",
+    "location": "荷花池社区二楼会议室",
+    "host": "荷花池社区居委会 · 市场管理方",
+    "status": "报名中",
+    "capacity": 30
+  },
+  {
+    "cid": "gst",
+    "title": "“笋宝”居民议事会：院落更新大家谈",
+    "category": "议事协商",
+    "cover": "/media/activities/act-meeting.jpg",
+    "summary": "围绕老旧院落加装电梯、楼道照明和公共空间微更新，居民代表、业委会和设计师面对面议事，形成 6 条共识。",
+    "heldAt": "2026-12-26 09:30",
+    "location": "高笋塘社区议事驿站",
+    "host": "高笋塘社区居委会 · 议事驿站",
+    "status": "已举办",
+    "capacity": 35
+  },
+  {
+    "cid": "gst",
+    "title": "共享花园共建 · 种下一盆春天",
+    "category": "绿色共治",
+    "cover": "/media/activities/act-garden.jpg",
+    "summary": "居民和志愿者一起用木箱、花盆布置共享花园，认领花圃，学习家庭园艺和雨水浇灌小技巧，把闲置角落变成邻里客厅。",
+    "heldAt": "2026-12-29 10:00",
+    "location": "高笋塘社区 3 号院共享花园",
+    "host": "高笋塘社区居委会 · 绿色志愿队",
+    "status": "报名中",
+    "capacity": 25
+  },
+  {
+    "cid": "al",
+    "title": "奥林亲子阅读 · 周末小课堂",
+    "category": "亲子课堂",
+    "cover": "/media/activities/act-children.jpg",
+    "summary": "志愿者老师带着孩子们读绘本、做手工、玩破冰游戏，家长在旁交流育儿经验，活动室书架对居民长期开放。",
+    "heldAt": "2027-01-03 09:30",
+    "location": "奥林社区新时代文明实践站",
+    "host": "奥林社区居委会 · 家长志愿队",
+    "status": "报名中",
+    "capacity": 20
+  },
+  {
+    "cid": "yj",
+    "title": "跃进邻里文化节 · 百家宴与迎新春",
+    "category": "文化节庆",
+    "cover": "/media/activities/act-festival.jpg",
+    "summary": "居民包饺子、写春联、剪窗花，文艺队自编歌舞登台，公益集市与反诈宣传同步开展，邻里共摆百家宴。",
+    "heldAt": "2026-12-21 10:00",
+    "location": "跃进社区文化广场",
+    "host": "跃进社区居委会 · 邻里互助会",
+    "status": "已举办",
+    "capacity": 80
+  },
+  {
+    "cid": "xq",
+    "title": "新桥敬老日 · 陪伴是最好的礼物",
+    "category": "关爱服务",
+    "cover": "/media/activities/act-elder.jpg",
+    "summary": "志愿者陪高龄老人下棋聊天、量血压、学用手机挂号，为独居老人送去热腾腾的饺子和新年窗花，招募陪伴志愿者。",
+    "heldAt": "2026-12-31 09:30",
+    "location": "新桥社区日间照料中心",
+    "host": "新桥社区居委会 · 银龄志愿服务队",
+    "status": "报名中",
+    "capacity": 18
+  },
+  {
+    "cid": "hg",
+    "title": "工人村院落焕新 · 环境整治行动",
+    "category": "环境整治",
+    "cover": "/media/activities/act-cleanup.jpg",
+    "summary": "清理楼道堆物、拆除违规悬挂、清扫绿化带落叶，志愿者与居民一起给花坛松土补植，让老院落干干净净迎新年。",
+    "heldAt": "2026-12-29 09:00",
+    "location": "工人村 3 号院 2 单元",
+    "host": "工人村社区居委会 · 院落自治小组",
+    "status": "报名中",
+    "capacity": 30
+  }
+]

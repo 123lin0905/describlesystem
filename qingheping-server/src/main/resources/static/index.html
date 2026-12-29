@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>青禾评 · 社区治理评价系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg id="iconSprite" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 21V10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M12 11c0-4.4 3-7.5 7.5-7.5C19.5 8 16.6 11 12 11Z" fill="currentColor" opacity=".95"/><path d="M12 15c0-3.2-2.3-5.6-5.8-5.6.2 3.6 2.5 5.6 5.8 5.6Z" fill="currentColor" opacity=".62"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H10l-4.6 3.6A.6.6 0 0 1 4.5 19v-3.2A2.5 2.5 0 0 1 4 14.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4.5V4a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 4v.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5h7M8.5 14.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 7h6M15 7h4M5 17h4M13 17h6M5 12h2M11 12h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="13" cy="7" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="11" cy="17" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 20.5V6.5A1.5 1.5 0 0 1 5.5 5h8A1.5 1.5 0 0 1 15 6.5v14M15 10h3.5A1.5 1.5 0 0 1 20 11.5v9M2.8 20.5h18.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 8.5h1.5M10.5 8.5h1.5M7.5 12h1.5M10.5 12h1.5M7.5 15.5h1.5M10.5 15.5h1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5.5" y="11" width="3.2" height="6.5" rx="1" fill="currentColor" opacity=".55"/><rect x="10.4" y="7" width="3.2" height="10.5" rx="1" fill="currentColor" opacity=".8"/><rect x="15.3" y="4" width="3.2" height="13.5" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h7.5L19 9v10a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5A1.5 1.5 0 0 1 6.5 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 3.5V9H19M8.5 13h7M8.5 16.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H11l-4.5 3.5V16A2.5 2.5 0 0 1 4 13.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8.5" cy="10" r="1" fill="currentColor"/><circle cx="12" cy="10" r="1" fill="currentColor"/><circle cx="15.5" cy="10" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 20h7M12 16.5V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 13l2.6-3 2.3 2 2.4-3.2L17 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4 1.5 5.2 2 6H4.5c.5-.8 2-2 2-6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m11 4 1.7 4.3L17 10l-4.3 1.7L11 16l-1.7-4.3L5 10l4.3-1.7Z" fill="currentColor"/><path d="m18 14 .9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9Z" fill="currentColor" opacity=".65"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2L9 5h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.6 6.5-10.5a6.5 6.5 0 1 0-13 0C5.5 15.4 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10.5" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.5v4.5M12 16.8v.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 11.5 20 4l-4.5 16-4-6.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m11.5 13.5 4.5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9L9.6 9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c.8-3.6 3.6-5.4 7.5-5.4s6.7 1.8 7.5 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11.5l-2.2 4 2.2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5 5.4 15 16 4.4a1.8 1.8 0 0 1 2.6 0l1 1a1.8 1.8 0 0 1 0 2.6L9 18.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m14.5 6 3.5 3.5" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 4 8.5 4.5L12 13 3.5 8.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m4 12.5 8 4.2 8-4.2M4 16.5l8 4.2 8-4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v6c0 4.2-2.8 7.2-7 8.5-4.2-1.3-7-4.3-7-8.5V6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2.2 2.2L15 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M4.5 14.5 6 9.5A2 2 0 0 1 8 8h8a2 2 0 0 1 1.9 1.5l1.6 5v4H4.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="17.5" r="1.6" fill="currentColor"/><circle cx="16" cy="17.5" r="1.6" fill="currentColor"/><path d="M5 13.5h14" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.5 6.5a4.5 4.5 0 0 0-5.9 5.9L4 17l3 3 4.6-4.6a4.5 4.5 0 0 0 5.9-5.9L15 12l-3-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 21v-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15a5 5 0 0 0 0-10 6 6 0 0 0-5 2.6A4 4 0 0 0 8 15Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3.5h7L18 8v11a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12h7M8.5 15.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3.5 8 4v9l-8 4-8-4v-9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m4.2 7.8 7.8 4 7.8-4M12 11.8V20" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H10M14 8l4 4-4 4M18 12H9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5M12 8v.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8.5 4.5h-4v4M15.5 4.5h4v4M8.5 19.5h-4v-4M15.5 19.5h4v-4M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M4.5 8.5h4v-4M19.5 8.5h-4v-4M4.5 15.5h4v4M19.5 15.5h-4v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10.5 21 19 10.5h-6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M3.5 12S7 6 12 6s8.5 6 8.5 6-3.5 6-8.5 6-8.5-6-8.5-6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h5v15H6a1.5 1.5 0 0 0-1.5 1.5ZM19.5 5.5A1.5 1.5 0 0 0 18 4h-5v15h5a1.5 1.5 0 0 1 1.5 1.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21c3.6 0 6-2.4 6-5.6 0-2.6-1.6-4.2-3-6.4-.6 1.4-1.4 2-2 2 0-3-1.4-5.4-3.2-7-0.2 4-4 5.8-4 10.6C5.8 18 8.4 21 12 21Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M16 6.2a3.2 3.2 0 0 1 0 6M17.5 14.8c1.7.6 2.8 2 3.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m8.8 13.5-1.3 7 4.5-2.4 4.5 2.4-1.3-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.3h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="4.5" y="6" width="3" height="6" rx="1" fill="currentColor"/><rect x="9" y="3.5" width="3" height="8.5" rx="1" fill="currentColor"/><rect x="13.5" y="1" width="3" height="11" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 18 12"><path d="M1.5 4.2a11 11 0 0 1 15 0M4.2 6.8a7 7 0 0 1 9.6 0M6.8 9.4a3 3 0 0 1 4.4 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="11" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 26 12"><rect x=".7" y=".7" width="21" height="10.6" rx="3" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".55"/><rect x="2.6" y="2.6" width="15" height="6.8" rx="1.6" fill="currentColor"/><path d="M23.5 4.2v3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></symbol>
+  <symbol id="i-grid2" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor" opacity=".55"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor" opacity=".55"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <!-- 侧栏 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-logo"><svg><use href="#i-logo"></use></svg></span>
+      <div class="brand-txt"><b>青禾评</b><span id="brandSub">区级总评 · 青禾评</span></div>
+    </div>
+    <nav class="nav" id="sideNav">
+      <!-- 区级总评端导航 -->
+      <div class="nav-block" data-nav="admin">
+        <div class="nav-group">工作台</div>
+        <div class="nav-item active" data-page="dashboard"><svg class="ic"><use href="#i-grid"></use></svg><span>数据驾驶舱</span></div>
+        <div class="nav-item" data-page="evals"><svg class="ic"><use href="#i-msg"></use></svg><span>评价中心</span><i class="nav-dot"></i></div>
+        <div class="nav-item" data-page="workorders"><svg class="ic"><use href="#i-clip"></use></svg><span>工单中心</span><b class="nav-badge" id="navBadge">8</b></div>
+        <div class="nav-item" data-page="indicators"><svg class="ic"><use href="#i-sliders"></use></svg><span>指标配置</span></div>
+        <div class="nav-group">分析</div>
+        <div class="nav-item" data-page="community"><svg class="ic"><use href="#i-building"></use></svg><span>社区画像</span></div>
+        <div class="nav-item" data-page="analysis"><svg class="ic"><use href="#i-chart"></use></svg><span>专题分析</span></div>
+        <div class="nav-item" data-page="reports"><svg class="ic"><use href="#i-file"></use></svg><span>报告中心</span></div>
+        <div class="nav-item" data-page="qa"><svg class="ic"><use href="#i-chat"></use></svg><span>知识问答</span></div>
+        <div class="nav-group">系统</div>
+        <div class="nav-item" data-page="settings"><svg class="ic"><use href="#i-gear"></use></svg><span>系统设置</span></div>
+        <div class="nav-group">大屏预览</div>
+        <div class="nav-item" data-page="bigscreen"><svg class="ic"><use href="#i-monitor"></use></svg><span>指挥大屏</span></div>
+      </div>
+      <!-- 社区端导航 -->
+      <div class="nav-block" data-nav="resident">
+        <div class="nav-group">本社区</div>
+        <div class="nav-item active" data-page="resident"><svg class="ic"><use href="#i-users"></use></svg><span>社区首页</span></div>
+        <div class="nav-group">我要参与</div>
+        <div class="nav-item" data-rjump="rsReportCard"><svg class="ic"><use href="#i-camera"></use></svg><span>随手拍上报</span></div>
+        <div class="nav-item" data-rjump="rsRateCard"><svg class="ic"><use href="#i-star"></use></svg><span>满意度评价</span></div>
+        <div class="nav-item" data-rjump="rsActivities"><svg class="ic"><use href="#i-calendar"></use></svg><span>社区活动</span></div>
+        <div class="nav-item" data-rjump="rsMine"><svg class="ic"><use href="#i-clip"></use></svg><span>我的上报</span></div>
+        <div class="nav-group">公开透明</div>
+        <div class="nav-item" data-rjump="rsRank"><svg class="ic"><use href="#i-award"></use></svg><span>全区总评榜</span></div>
+        <div class="nav-item" data-rjump="rsResult"><svg class="ic"><use href="#i-doc"></use></svg><span>评价结果公开</span></div>
+      </div>
+      <!-- 社区工作台导航 -->
+      <div class="nav-block" data-nav="worker">
+        <div class="nav-group">工作台</div>
+        <div class="nav-item active" data-page="worker"><svg class="ic"><use href="#i-clip"></use></svg><span>我的工单</span></div>
+        <div class="nav-item" data-wjump="wwPatrol"><svg class="ic"><use href="#i-pin"></use></svg><span>网格巡查</span></div>
+        <div class="nav-group">消息与规范</div>
+        <div class="nav-item" data-wjump="wwNotes"><svg class="ic"><use href="#i-bell"></use></svg><span>消息提醒</span></div>
+        <div class="nav-item" data-wjump="wwTips"><svg class="ic"><use href="#i-book"></use></svg><span>处置规范</span></div>
+      </div>
+    </nav>
+    <div class="side-foot" id="sideFoot">
+      <b><i></i>区级总评 · 实时汇总</b>
+      <span>6 个社区端 · 综合分随业务实时更新<br>客观 55% · 满意度 20%<br>处置 15% · 活动 10%</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="collapseBtn" title="收起侧栏"><svg class="ic"><use href="#i-menu"></use></svg></button>
+      <div class="crumb"><span>工作台</span><svg class="ic"><use href="#i-chevron-right"></use></svg><b id="crumbCur">数据驾驶舱</b></div>
+      <label class="top-search">
+        <svg class="ic ic-16"><use href="#i-search"></use></svg>
+        <input id="globalSearch" type="text" placeholder="搜索社区、指标或评价…" autocomplete="off">
+        <kbd>Ctrl K</kbd>
+      </label>
+      <span class="top-chip"><svg class="ic"><use href="#i-calendar"></use></svg>2026 年第四季度</span>
+      <button class="icon-btn" id="topBell" title="消息"><svg class="ic"><use href="#i-bell"></use></svg><i class="bell-dot"></i></button>
+      <div class="top-user" id="userBtn">
+        <span class="avatar">LY</span>
+        <div><div class="u-name">林晓</div><div class="u-role">区级管理员</div></div>
+        <svg class="ic ic-16" style="color:var(--t3)"><use href="#i-chevron-down"></use></svg>
+        <div class="user-menu" id="userMenu">
+          <button data-user-act="profile"><svg class="ic ic-16"><use href="#i-user"></use></svg>个人资料</button>
+          <button data-user-act="screen" class="u-admin-only"><svg class="ic ic-16"><use href="#i-monitor"></use></svg>打开指挥大屏</button>
+          <hr>
+          <button data-user-act="login"><svg class="ic ic-16"><use href="#i-refresh"></use></svg>切换客户端 / 重新登录</button>
+          <button data-user-act="logout"><svg class="ic ic-16"><use href="#i-logout"></use></svg>退出登录</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <!-- ============ 数据驾驶舱 ============ -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head">
+          <div>
+            <h1>数据驾驶舱</h1>
+            <p>成都市金牛区<span class="sep"></span>区级总评端 · 6 个社区端<span class="sep"></span>综合分 = 客观本底 55% + 满意度 20% + 处置 15% + 活动 10%<span class="sep"></span>实时联动 MySQL <span class="demo-pill">实时综评</span></p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-outline" id="dashExportBtn"><svg class="ic"><use href="#i-download"></use></svg>导出数据</button>
+            <button class="btn btn-primary" id="dashReportBtn"><svg class="ic"><use href="#i-sparkles"></use></svg>生成季度报告</button>
+          </div>
+        </div>
+        <div class="insight-bar" id="dashInsight"></div>
+        <div class="kpi-grid">
+          <div class="kpi hero">
+            <div class="kpi-top"><span class="kpi-label">综合得分 · 区均（实时）</span><span class="kpi-ic"><svg class="ic ic-16"><use href="#i-award"></use></svg></span></div>
+            <div class="kpi-val"><span id="kpiComp" data-count="76.3" data-dec="1">76.3</span><span class="unit">分</span></div>
+            <div class="kpi-foot"><span id="kpiCompFoot">实时口径 · 客观 55% + 满意度 20% + 处置 15% + 活动 10%</span></div>
+            <svg class="kpi-spark" data-spark="" data-color="#FFFFFF" viewBox="0 0 84 34"></svg>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">客观评价均分</span><span class="kpi-ic"><svg class="ic ic-16"><use href="#i-layers"></use></svg></span></div>
+            <div class="kpi-val"><span id="kpiObj" data-count="80.3" data-dec="1">80.3</span><span class="unit">分</span></div>
+            <div class="kpi-foot"><span id="kpiObjFoot">14 项指标加权 · 高笋塘 90.2 领先</span></div>
+            <svg class="kpi-spark" data-spark="" data-color="#0E9E8C" viewBox="0 0 84 34"></svg>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">满意度均分（实时样本）</span><span class="kpi-ic sky"><svg class="ic ic-16"><use href="#i-users"></use></svg></span></div>
+            <div class="kpi-val"><span id="kpiSat" data-count="79.9" data-dec="1">79.9</span><span class="unit">分</span></div>
+            <div class="kpi-foot"><span id="kpiSatFoot">实时满意度样本 · 与快照合成</span></div>
+            <svg class="kpi-spark" data-spark="" data-color="#3B82F6" viewBox="0 0 84 34"></svg>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">待处理工单</span><span class="kpi-ic amber"><svg class="ic ic-16"><use href="#i-clip"></use></svg></span></div>
+            <div class="kpi-val"><span id="kpiTodo" data-count="8">8</span><span class="unit">单</span></div>
+            <div class="kpi-foot"><span id="kpiTodoFoot">待响应 8 单 · 其中紧急 2 单</span></div>
+          </div>
+        </div>
+
+        <div class="grid-12">
+          <div class="col-5">
+            <div class="card">
+              <div class="card-h">
+                <div><div class="card-title">综合得分趋势</div><div class="card-sub">区均综合分 · 历史点为预置趋势，最近一期为实时综评</div></div>
+                <div class="card-tools"><div class="seg" id="trendSeg"><button class="on" data-range="m6">近 6 月</button><button data-range="w12">近 12 周</button></div></div>
+              </div>
+              <div class="card-b">
+                <div class="trend-head">
+                  <div class="trend-big" id="dashTrendBig">79.6<small>分</small></div>
+                  <div class="trend-meta" id="dashTrendDelta"></div>
+                </div>
+                <div class="chart-wrap" id="dashTrend"></div>
+                <div class="chart-legend">
+                  <span><i style="background:#0E9E8C"></i>综合得分</span>
+                  <span><i style="background:#3B82F6"></i>客观评价</span>
+                  <span><i style="background:#EFA13B"></i>满意度</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="card">
+              <div class="card-h">
+                <div><div class="card-title">客观—满意度差距</div><div class="card-sub">同一社区两项得分对比 · 按综合分排序</div></div>
+              </div>
+              <div class="card-b" id="dashDumbbell"></div>
+            </div>
+          </div>
+          <div class="col-3">
+            <div class="card">
+              <div class="card-h">
+                <div><div class="card-title">客观得分构成</div><div class="card-sub">发展 / 治理 / 服务三章加权贡献</div></div>
+              </div>
+              <div class="card-b">
+                <div class="donut-box">
+                  <div class="donut-wrap" id="dashDonut"></div>
+                  <div class="donut-legend" id="dashDonutLegend"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-12 mt-20">
+          <div class="col-8">
+            <div class="card">
+              <div class="card-h">
+                <div><div class="card-title">指标热力矩阵</div><div class="card-sub">6 个社区 × 14 项客观指标 · 颜色越深表示得分越高，悬停查看明细</div></div>
+                <div class="card-tools"><span class="tag tag-teal">2026Q4</span></div>
+              </div>
+              <div class="card-b">
+                <div class="heatmap" id="heatmap"></div>
+                <div class="hm-scale"><span>62 分</span><span class="bar"></span><span>96 分</span></div>
+                <div class="hm-note">色阶按 62—96 分线性映射 · 演示评分快照</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="card">
+              <div class="card-h">
+                <div><div class="card-title">社区综合排名</div><div class="card-sub">点击查看社区画像</div></div>
+              </div>
+              <div class="card-b" id="dashRank"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt-20">
+          <div class="card-h">
+            <div><div class="card-title">最新评价</div><div class="card-sub">AI 已完成结构化，待立案的负向评价可一键转工单</div></div>
+            <div class="card-tools">
+              <div class="seg" id="dashEvalTabs"><button class="on" data-tab="all">全部</button><button data-tab="neg">负向</button><button data-tab="review">待复核</button></div>
+            </div>
+          </div>
+          <div class="card-b" id="dashEvals"></div>
+          <div class="card-foot"><span>仅展示最新 6 条 · 共 13 条评价记录</span><button class="btn-text" data-goto="evals">进入评价中心<svg class="ic ic-14"><use href="#i-arrow-right"></use></svg></button></div>
+        </div>
+      </section>
+
+      <!-- ============ 评价中心 ============ -->
+      <section class="page" id="page-evals">
+        <div class="page-head">
+          <div>
+            <h1>评价中心</h1>
+            <p>多模态评价证据与 AI 结构化结果<span class="sep"></span>左侧列表与右侧详情等高对齐，各自独立滚动</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-outline" id="evExportBtn"><svg class="ic"><use href="#i-download"></use></svg>导出评价</button>
+          </div>
+        </div>
+        <div class="eval-layout">
+          <div class="card eval-col">
+            <div class="eval-filters">
+              <div class="eval-search"><svg class="ic"><use href="#i-search"></use></svg><input class="input" id="evSearch" placeholder="搜索评价编号、内容、地点或指标…"></div>
+              <div class="eval-selects">
+                <select class="select" id="evCom"><option value="">全部社区</option></select>
+                <select class="select" id="evDim"><option value="">全部章节</option></select>
+                <select class="select" id="evStatus"><option value="">全部状态</option></select>
+                <button class="btn btn-ghost btn-sm" id="evReset">重置</button>
+              </div>
+            </div>
+            <div class="eval-scroll" id="evalList"></div>
+            <div class="eval-foot">
+              <span id="evalCount"></span>
+              <div class="pager" id="evalPager"></div>
+            </div>
+          </div>
+          <div class="card eval-col" id="evalDetail"></div>
+        </div>
+      </section>
+
+      <!-- ============ 工单中心 ============ -->
+      <section class="page" id="page-workorders">
+        <div id="woKanbanView">
+          <div class="page-head">
+            <div>
+              <h1>工单中心</h1>
+              <p>评价转办后的处置闭环<span class="sep"></span>待响应 → 办理中 → 待复评 → 已办结<span class="sep"></span>剩余时限实时倒计时</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-outline" id="woExportBtn"><svg class="ic"><use href="#i-download"></use></svg>导出工单</button>
+              <button class="btn btn-primary" data-goto="evals"><svg class="ic"><use href="#i-plus"></use></svg>从评价立案</button>
+            </div>
+          </div>
+          <div class="kanban" id="kanban"></div>
+        </div>
+        <div id="woDetailView" style="display:none"></div>
+      </section>
+
+      <!-- ============ 指标配置 ============ -->
+      <section class="page" id="page-indicators">
+        <div class="page-head">
+          <div>
+            <h1>指标配置</h1>
+            <p>三章十四项指标 · 权重合计 100 分<span class="sep"></span>当前版本 v2026.4，依据《成都市社区发展治理促进条例》</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-outline" id="indVersionBtn"><svg class="ic"><use href="#i-clock"></use></svg>版本记录</button>
+            <button class="btn btn-primary" id="indPublishBtn"><svg class="ic"><use href="#i-check"></use></svg>发布新版本</button>
+          </div>
+        </div>
+        <div class="ind-layout">
+          <div class="card">
+            <div class="card-h"><div><div class="card-title">指标体系</div><div class="card-sub">发展 30 分 · 治理 40 分 · 服务 30 分</div></div><div class="card-tools"><span class="tag tag-gray">14 项</span></div></div>
+            <div class="card-b"><div class="tree" id="indTree"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><div><div class="card-title" id="indEditTitle">指标编辑</div><div class="card-sub">修改仅作用于本次演示会话</div></div></div>
+            <div class="card-b" id="indEdit"></div>
+          </div>
+        </div>
+        <div class="card ws-card">
+          <div class="card-h"><div><div class="card-title">权重汇总</div><div class="card-sub">三章权重合计与分值分布 · 权重合计须为 100 分</div></div></div>
+          <div class="card-b" id="indWeight"></div>
+        </div>
+      </section>
+
+      <!-- ============ 社区画像 ============ -->
+      <section class="page" id="page-community">
+        <div class="page-head">
+          <div>
+            <h1>社区画像</h1>
+            <p>六社区“一社一档”<span class="sep"></span>评分、短板与公开事实同屏呈现</p>
+          </div>
+          <div class="head-actions">
+            <select class="select" id="comSelect" style="width:170px"></select>
+            <button class="btn btn-outline" id="comReportBtn"><svg class="ic"><use href="#i-file"></use></svg>生成社区专报</button>
+          </div>
+        </div>
+        <div id="comBody"></div>
+      </section>
+
+      <!-- ============ 专题分析 ============ -->
+      <section class="page" id="page-analysis">
+        <div class="page-head">
+          <div>
+            <h1>专题分析</h1>
+            <p>基于 2026Q4 演示快照的横向对比与结构分析<span class="sep"></span>四张图均为真实派生计算</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-outline" id="anaExportBtn"><svg class="ic"><use href="#i-download"></use></svg>导出图表数据</button>
+          </div>
+        </div>
+        <div class="ana-grid" id="anaGrid"></div>
+      </section>
+
+      <!-- ============ 报告中心 ============ -->
+      <section class="page" id="page-reports">
+        <div class="page-head">
+          <div>
+            <h1>报告中心</h1>
+            <p>按当前实时数据生成 · 可编辑 · 可导出<span class="sep"></span>默认折叠展示，点击「展开完整报告」查看全文</p>
+          </div>
+          <div class="head-actions"><span class="demo-pill">实时数据 · 版本写入数据库</span></div>
+        </div>
+        <div class="report-layout">
+          <div class="report-side">
+            <div class="card">
+              <div class="card-h"><div><div class="card-title">报告模板</div></div></div>
+              <div class="card-b" id="reportTpl"></div>
+            </div>
+            <div class="card">
+              <div class="card-h"><div><div class="card-title">历史版本</div></div></div>
+              <div class="card-b" id="reportHist"></div>
+            </div>
+          </div>
+          <div class="card report-main">
+            <div class="report-toolbar">
+              <span class="rt-title"><svg class="ic"><use href="#i-file"></use></svg>报告预览 · 可直接编辑正文</span>
+              <button class="btn btn-sm btn-outline" id="btnToggleReportTop"><svg class="ic"><use href="#i-expand"></use></svg><span>展开完整报告</span></button>
+              <button class="btn btn-sm btn-outline" id="btnRegenReport"><svg class="ic"><use href="#i-refresh"></use></svg>按当前数据重新生成</button>
+              <button class="btn btn-sm btn-primary" id="btnExportPdf"><svg class="ic"><use href="#i-download"></use></svg>导出 PDF</button>
+            </div>
+            <div class="report-paper-wrap collapsed" id="reportPaperWrap">
+              <article class="report-paper is-collapsed paper" id="reportPaper" contenteditable="true" spellcheck="false"></article>
+              <div class="report-fade"></div>
+              <div class="report-more"><button class="btn btn-outline" id="btnToggleReport"><svg class="ic"><use href="#i-expand"></use></svg><span>展开完整报告</span></button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 知识问答 ============ -->
+      <section class="page" id="page-qa">
+        <div class="page-head">
+          <div>
+            <h1>知识问答</h1>
+            <p>基于知识库关键词匹配的回答（非大模型）<span class="sep"></span>每条回答附带引用来源</p>
+          </div>
+        </div>
+        <div class="qa-layout">
+          <div class="card qa-main">
+            <div class="qa-main-h">
+              <span class="qa-bot"><svg class="ic ic-20"><use href="#i-sparkles"></use></svg></span>
+              <div><b>青禾评 · 评价知识助手</b><span>已加载《客观指标 14 项》《满意度六微指数》《社区评分快照》《采集模板》· 关键词匹配（非大模型）</span></div>
+            </div>
+            <div class="qa-chat" id="qaChat"></div>
+            <div class="qa-chips" id="qaChips"></div>
+            <form class="qa-inputbar" id="qaForm">
+              <input id="qaInput" placeholder="例如：综合得分怎么算？六微指数有哪些？" autocomplete="off">
+              <button class="qa-send" type="submit" title="发送"><svg class="ic"><use href="#i-send"></use></svg></button>
+            </form>
+          </div>
+          <div class="card qa-side-col">
+            <div class="qa-side-h"><svg class="ic"><use href="#i-book"></use></svg>引用来源</div>
+            <div class="qa-side-scroll" id="qaSources"></div>
+            <div class="qa-side-h"><svg class="ic"><use href="#i-target"></use></svg>相关社区案例</div>
+            <div class="qa-side-scroll" id="qaCases" style="flex:none;max-height:190px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 系统设置 ============ -->
+      <section class="page" id="page-settings">
+        <div class="page-head">
+          <div>
+            <h1>系统设置</h1>
+            <p>模型配置 · 组织权限 · 等级阈值 · 日志审计 · 数据质量</p>
+          </div>
+        </div>
+        <div class="set-layout">
+          <div class="card"><div class="set-menu" id="setMenu">
+            <div class="set-item active" data-set="model"><svg class="ic"><use href="#i-sparkles"></use></svg>模型配置</div>
+            <div class="set-item" data-set="org"><svg class="ic"><use href="#i-building"></use></svg>组织与权限</div>
+            <div class="set-item" data-set="threshold"><svg class="ic"><use href="#i-sliders"></use></svg>等级与阈值</div>
+            <div class="set-item" data-set="logs"><svg class="ic"><use href="#i-doc"></use></svg>日志审计</div>
+            <div class="set-item" data-set="quality"><svg class="ic"><use href="#i-shield"></use></svg>数据质量</div>
+          </div></div>
+          <div class="card"><div class="card-b" id="setPanel" style="padding:20px 24px"></div></div>
+        </div>
+      </section>
+
+            <!-- ============ 社区端（Web） ============ -->
+      <section class="page" id="page-resident">
+        <div class="page-head">
+          <div>
+            <h1>社区端 <span class="demo-pill">每个社区一个独立门户 · 居民入口</span></h1>
+            <p>本社区综合评价与排名 · 满意度打分、随手拍上报、活动报名、进度查询与办结确认 —— 社区是被评价单元，居民是评价数据来源</p>
+          </div>
+        </div>
+        <div id="residentRoot"></div>
+      </section>
+
+      <!-- ============ 社区工作台（Web） ============ -->
+      <section class="page" id="page-worker">
+        <div class="page-head">
+          <div>
+            <h1>社区工作台 <span class="demo-pill">社区端 · 工作人员入口</span></h1>
+            <p>面向社区工作者、网格员、物业人员 · 接单处置、拍照办结、提醒复评、网格巡查、本社区活动发布 —— 处置结果回写本社区综合评分</p>
+          </div>
+        </div>
+        <div id="workerRoot"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ============ 指挥大屏 ============ -->
+<div class="bs-overlay" id="bigscreen">
+  <div class="bs-stage" id="bsStage">
+    <div class="bs-head">
+      <div class="bs-meta"><span class="live"></span>2026-12-21 星期一 · 演示数据快照 · 每 15 秒轮播聚焦</div>
+      <div class="bs-title"><h1>金牛区社区治理知识图谱</h1><p>COMMUNITY GOVERNANCE KNOWLEDGE GRAPH</p></div>
+      <div class="bs-right">
+        <div class="bs-clock"><span id="bsClock">10:37:46</span></div>
+        <button class="bs-btn" id="bsBack"><svg class="ic ic-14"><use href="#i-chevron-left"></use></svg>返回区级总评端</button>
+      </div>
+    </div>
+    <div class="bs-main">
+      <div class="bs-col">
+        <div class="bs-panel bs-trend">
+          <div class="bs-pt">综合得分趋势<small>区均 · 近 6 个月（示意）</small></div>
+          <div class="bs-trend-top">
+            <div class="big" id="bsBig">76.3<small>分</small></div>
+            <div class="up">实时</div>
+            <div class="sub" id="bsBigSub">客观 80.3 · 满意度 79.9</div>
+          </div>
+          <div class="bs-chart" id="bsTrend"></div>
+        </div>
+        <div class="bs-panel bs-rank">
+          <div class="bs-pt">社区综合排名<small>6 个社区</small></div>
+          <div id="bsRank"></div>
+        </div>
+      </div>
+      <div class="bs-panel bs-graph-panel">
+        <div class="bs-graph-head">
+          <div class="bs-pt">社区—指标关联图谱<small>悬浮或点击社区节点聚焦其指标关联</small></div>
+          <div class="bs-graph-legend">
+            <span><i style="background:#2DD4BF"></i>优秀</span>
+            <span><i style="background:#38BDF8"></i>良好</span>
+            <span><i style="background:#F6C453"></i>合格</span>
+            <span><span class="ln" style="border-color:#F0684A"></span>短板关联</span>
+            <span><span class="ln" style="border-color:#2DD4BF"></span>优势关联</span>
+          </div>
+        </div>
+        <div class="bs-graph-wrap">
+          <svg id="bsGraph" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="bs-graph-hint"><svg class="ic"><use href="#i-target"></use></svg>节点大小 = 综合分 · 外圈颜色 = 所属章节</div>
+        </div>
+      </div>
+      <div class="bs-col">
+        <div class="bs-panel bs-micro">
+          <div class="bs-pt">满意度六微指数<small id="bsMicroWho">荷花池社区 vs 区均</small></div>
+          <div id="bsFocusInfo" class="bs-focus-info"></div>
+          <div id="bsMicro"></div>
+        </div>
+        <div class="bs-panel bs-alerts">
+          <div class="bs-pt">重点洞察<small>基于当前快照的规则触发</small></div>
+          <div id="bsAlerts"></div>
+        </div>
+      </div>
+    </div>
+    <div class="bs-bottom">
+      <div class="bs-kpi"><div class="kl"><i></i>综合得分 · 区均</div><div class="kv" id="bsKpiComp">76.3<small>分</small></div><div class="kd"><em>实时</em>四维加权</div></div>
+      <div class="bs-kpi"><div class="kl"><i></i>客观本底均分</div><div class="kv" id="bsKpiObj">80.3<small>分</small></div><div class="kd"><em>55%</em>14 项加权</div></div>
+      <div class="bs-kpi"><div class="kl"><i></i>满意度均分</div><div class="kv" id="bsKpiSat">79.9<small>分</small></div><div class="kd"><em>20%</em>实时样本</div></div>
+      <div class="bs-kpi"><div class="kl"><i></i>待处理工单</div><div class="kv" id="bsTodo">8<small>单</small></div><div class="kd"><em class="down">紧急 2 单</em>待响应</div></div>
+      <div class="bs-kpi"><div class="kl"><i></i>指标关联边</div><div class="kv">30<small>条</small></div><div class="kd">6 社区 × 5 关联</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 登录页 ============ -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-grid">
+    <div class="login-left">
+      <svg class="ll-deco" viewBox="0 0 760 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="llGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#F8EAC8"/><stop offset=".5" stop-color="#DDB16B"/><stop offset="1" stop-color="#A97C3C"/>
+          </linearGradient>
+          <linearGradient id="llJade" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#7DEBD8" stop-opacity="0"/><stop offset=".45" stop-color="#7DEBD8" stop-opacity=".85"/><stop offset="1" stop-color="#7DEBD8" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="llField" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#E2B871" stop-opacity="0"/><stop offset=".5" stop-color="#E2B871" stop-opacity=".75"/><stop offset="1" stop-color="#7DEBD8" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="llFade" cx=".8" cy=".1" r=".8">
+            <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </radialGradient>
+          <mask id="llRingMask"><rect width="760" height="1000" fill="url(#llFade)"/></mask>
+          <radialGradient id="llFade2" cx=".1" cy="1" r=".75">
+            <stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".6" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </radialGradient>
+          <mask id="llWaveMask"><rect width="760" height="1000" fill="url(#llFade2)"/></mask>
+        </defs>
+        <!-- 回音涟漪：以右上角为源，呼应“让每一条评价都有回音” -->
+        <g mask="url(#llRingMask)" fill="none" stroke="url(#llGold)">
+          <circle cx="604" cy="104" r="96" stroke-opacity=".40" stroke-width="1"/>
+          <circle cx="604" cy="104" r="160" stroke-opacity=".30" stroke-width="1"/>
+          <circle cx="604" cy="104" r="238" stroke-opacity=".22" stroke-width="1"/>
+          <circle cx="604" cy="104" r="330" stroke-opacity=".16" stroke-width="1" stroke-dasharray="1.5 7" stroke-linecap="round"/>
+          <circle cx="604" cy="104" r="436" stroke-opacity=".12" stroke-width="1"/>
+          <circle cx="604" cy="104" r="556" stroke-opacity=".09" stroke-width="1"/>
+          <circle cx="604" cy="104" r="690" stroke-opacity=".06" stroke-width="1"/>
+        </g>
+        <!-- 青禾田野：底部流动的田垄曲线 -->
+        <g mask="url(#llWaveMask)" fill="none" stroke-linecap="round">
+          <path d="M-30 868 C 140 828 268 892 438 858 S 664 800 790 842" stroke="url(#llField)" stroke-opacity=".55" stroke-width="1.1"/>
+          <path d="M-30 902 C 150 862 280 924 452 890 S 678 834 790 876" stroke="url(#llJade)" stroke-opacity=".34" stroke-width="1"/>
+          <path d="M-30 938 C 160 898 292 958 466 926 S 690 872 790 910" stroke="url(#llField)" stroke-opacity=".4" stroke-width="1"/>
+          <path d="M-30 976 C 170 936 304 994 478 962 S 700 910 790 946" stroke="url(#llJade)" stroke-opacity=".24" stroke-width="1"/>
+          <path d="M-30 1012 C 180 974 316 1030 490 1000 S 712 950 790 984" stroke="url(#llField)" stroke-opacity=".26" stroke-width="1"/>
+        </g>
+      </svg>
+      <div class="ll-glow" aria-hidden="true"></div>
+
+      <div class="login-brand">
+        <span class="ll-emblem" aria-hidden="true">
+          <svg viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="21" fill="none" stroke="rgba(236,206,150,.62)" stroke-width="1"/>
+            <circle cx="22" cy="22" r="17.2" fill="none" stroke="rgba(236,206,150,.26)" stroke-width=".8" stroke-dasharray="1.4 3.4" stroke-linecap="round"/>
+          </svg>
+          <svg class="ll-emblem-ic" aria-hidden="true"><use href="#i-logo"></use></svg>
+        </span>
+        <b>青禾评</b>
+        <i class="ll-sep" aria-hidden="true"></i>
+        <span class="ll-sub">社区治理评价系统</span>
+        <span class="ll-brand-en">QINGHEPING<br>COMMUNITY GOVERNANCE</span>
+      </div>
+
+      <div class="login-copy">
+        <div class="ll-kicker">COMMUNITY GOVERNANCE EVALUATION</div>
+        <span class="eyebrow" id="loginEyebrow">区级总评端 · 金牛区社区治理评价</span>
+        <h1 id="loginH1">让每一条评价<br>都有<em>回音</em></h1>
+        <p id="loginP">多模态识别、指标化评价、工单化整改、复评闭环——用一套可信的口径，把社区治理的“体感”和“数据”对齐。</p>
+        <div class="login-points" id="loginPoints">
+          <span><svg class="ic"><use href="#i-check"></use></svg>三章十四项客观指标</span>
+          <span><svg class="ic"><use href="#i-check"></use></svg>满意度六微指数</span>
+          <span><svg class="ic"><use href="#i-check"></use></svg>评价—整改—复评闭环</span>
+        </div>
+      </div>
+
+      <div class="login-visual" aria-hidden="true">
+        <div class="lv-stage">
+          <div class="lv-board">
+            <div class="lv-board-h">
+              <div><b>社区综合评价</b><span id="lvSub">2026 Q4 · 金牛区 6 个“创特色”社区 · 综合分实时计算</span></div>
+              <span class="lv-tag" id="lvTag"><i></i>实时综评</span>
+            </div>
+            <div class="lv-board-main">
+              <div class="lv-gauge">
+                <svg viewBox="0 0 96 96">
+                  <defs>
+                    <linearGradient id="lvArc" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#F7E7C5"/><stop offset=".55" stop-color="#E2B871"/><stop offset="1" stop-color="#6FE8D6"/>
+                    </linearGradient>
+                  </defs>
+                  <circle class="lv-dots" cx="48" cy="48" r="45"/>
+                  <circle class="lv-track" cx="48" cy="48" r="40"/>
+                  <circle class="lv-arc" cx="48" cy="48" r="40"/>
+                </svg>
+                <div class="lv-gauge-tx"><b id="lvGaugeVal">76.3</b><span>区均综合分</span></div>
+              </div>
+              <div class="lv-kpis">
+                <div class="lv-kpi"><span>客观指标</span><b>14<small>项</small></b><em>三章权重 100</em></div>
+                <div class="lv-kpi"><span>满意度指数</span><b>6<small>维</small></b><em>六微测评</em></div>
+                <div class="lv-kpi"><span>覆盖社区</span><b>6<small>个</small></b><em>全区排名</em></div>
+              </div>
+            </div>
+            <div class="lv-bars" id="lvBars">
+              <div class="lv-bar top"><span>高笋塘</span><i><em style="width:62.8%"></em></i><b>85.1</b></div>
+              <div class="lv-bar"><span>跃进</span><i><em style="width:44.3%"></em></i><b>77.7</b></div>
+              <div class="lv-bar"><span>荷花池</span><i><em style="width:39%"></em></i><b>75.6</b></div>
+              <div class="lv-bar low"><span>奥林</span><i><em style="width:36.8%"></em></i><b>74.7</b></div>
+              <div class="lv-bar low"><span>新桥</span><i><em style="width:32%"></em></i><b>72.8</b></div>
+              <div class="lv-bar low"><span>工人村</span><i><em style="width:29%"></em></i><b>71.6</b></div>
+            </div>
+            <div class="lv-board-foot" id="lvFoot"><span>综合得分</span><i>=</i><b>0.55</b><span>客观</span><i>+</i><b>0.20</b><span>满意度</span><i>+</i><b>0.15</b><span>处置</span><i>+</i><b>0.10</b><span>活动</span><em>实时</em></div>
+          </div>
+          <div class="lv-card lv-ai">
+            <span class="lv-ic"><svg viewBox="0 0 24 24"><path d="m12 4 1.7 4.3L18 10l-4.3 1.7L12 16l-1.7-4.3L6 10l4.3-1.7Z" fill="currentColor"/><path d="m18 14 .9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9Z" fill="currentColor" opacity=".65"/></svg></span>
+            <div class="lv-tx"><b id="lvAiTitle">AI 结构化 · 置信度 0.90</b><span id="lvAiSub">垃圾满溢 · 已映射 A3 生态优化</span><i><em style="width:72%"></em></i></div>
+          </div>
+          <div class="lv-card lv-wo">
+            <span class="lv-ic ok"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <div class="lv-tx"><b id="lvWoTitle">工单 WO20261221-0042 已分派</b><span id="lvWoSub">2 小时时限 · 荷花池市场环卫班组</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-left-foot"><span>成都市金牛区</span><i></i><span>社区治理评价数据包</span><i></i><span>2026 Q4 · 演示原型</span></div>
+    </div>
+    <div class="login-right">
+      <svg class="lr-deco" viewBox="0 0 900 1000" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+        <g fill="none" stroke="#C9A25E">
+          <circle cx="900" cy="0" r="190" stroke-opacity=".14"/>
+          <circle cx="900" cy="0" r="270" stroke-opacity=".10"/>
+          <circle cx="900" cy="0" r="370" stroke-opacity=".075" stroke-dasharray="1.4 7" stroke-linecap="round"/>
+          <circle cx="900" cy="0" r="500" stroke-opacity=".055"/>
+        </g>
+        <g opacity=".05" color="#0B6F65"><use href="#i-logo" x="694" y="792" width="248" height="248"/></g>
+      </svg>
+      <div class="login-rbrand"><span class="brand-logo"><svg><use href="#i-logo"></use></svg></span><b>青禾评</b></div>
+      <button class="login-close" id="loginClose"><svg class="ic ic-14"><use href="#i-x"></use></svg>返回系统</button>
+      <div class="login-form">
+        <div class="lf-head">
+          <span class="lf-kicker">WELCOME BACK</span>
+          <h2>欢迎回来</h2>
+          <div class="lf-sub" id="loginSub">区级总评端 · 定指标 / 汇总总评 / 排名监管</div>
+        </div>
+        <div class="lg-clients" id="lgClients">
+          <button type="button" class="lg-client on" data-client="admin">
+            <span class="lgc-ic"><svg class="ic"><use href="#i-monitor"></use></svg></span>
+            <b>区级总评端</b><span class="lgc-sub">全区 · 1 个</span>
+            <i class="lgc-ck"><svg class="ic"><use href="#i-check"></use></svg></i>
+          </button>
+          <button type="button" class="lg-client" data-client="resident">
+            <span class="lgc-ic"><svg class="ic"><use href="#i-users"></use></svg></span>
+            <b>社区端</b><span class="lgc-sub">居民入口 · 每社区 1 个</span>
+            <i class="lgc-ck"><svg class="ic"><use href="#i-check"></use></svg></i>
+          </button>
+          <button type="button" class="lg-client" data-client="worker">
+            <span class="lgc-ic"><svg class="ic"><use href="#i-tool"></use></svg></span>
+            <b>社区工作台</b><span class="lgc-sub">工作人员入口</span>
+            <i class="lgc-ck"><svg class="ic"><use href="#i-check"></use></svg></i>
+          </button>
+        </div>
+        <div class="lg-note" id="lgNote"><svg class="ic ic-14"><use href="#i-info"></use></svg><span>区级总评端 / 社区工作台账号由数据库内置，不开放注册；居民可在社区端自助注册（每个社区一个独立社区端）</span></div>
+        <div class="login-tabs" id="loginTabs">
+          <button class="on" data-ltab="pwd">账号登录</button>
+          <button data-ltab="qr">扫码登录</button>
+          <button data-ltab="reg" class="lf-reg-tab" style="display:none" id="loginRegTab">注册账号</button>
+        </div>
+        <div id="loginPwdPane">
+          <div class="lf-field"><label>账号</label><div class="lf-input"><svg class="ic"><use href="#i-user"></use></svg><input id="loginAccount" value="admin@jinniucn" autocomplete="username" placeholder="请输入账号 / 手机号"></div></div>
+          <div class="lf-field"><label>密码</label><div class="lf-input"><svg class="ic"><use href="#i-shield"></use></svg><input id="loginPwd" type="password" value="qinghe2026" autocomplete="current-password" placeholder="请输入密码"></div></div>
+          <div class="lf-field"><label>验证码</label><div class="lf-captcha-row"><div class="lf-input"><svg class="ic"><use href="#i-check"></use></svg><input id="loginCaptcha" placeholder="输入右侧 4 位验证码" maxlength="4"></div><div class="lf-captcha" id="captchaBox" title="点击刷新">7K2M</div></div></div>
+          <button class="lf-submit" id="loginBtn">登录区级总评端</button>
+          <div class="lf-hint"><span id="loginHint">演示账号已填入，可直接点击登录</span><button id="loginForgot">忘记密码？</button></div>
+          <details class="lf-builtin" id="lfBuiltin">
+            <summary><svg class="ic ic-14"><use href="#i-info"></use></svg>查看数据库内置账号（区级总评端 / 社区工作台 / 预置居民）</summary>
+            <div class="lfb-body">
+              <div class="lfb-row"><span class="lfb-tag admin">区级总评端</span><b>林晓</b><span>区级管理员</span><code>admin@jinniucn / qinghe2026</code></div>
+              <div class="lfb-row"><span class="lfb-tag worker">社区工作台</span><b>陈雪</b><span>网格员</span><code>chenxue@hhc / 123456</code></div>
+              <div class="lfb-row"><span class="lfb-tag worker">社区工作台</span><b>张敏</b><span>社区工作者</span><code>zhangmin@hhc / 123456</code></div>
+              <div class="lfb-row"><span class="lfb-tag worker">社区工作台</span><b>张海</b><span>物业人员</span><code>zhanghai@hhc / 123456</code></div>
+              <div class="lfb-row"><span class="lfb-tag res">社区端</span><b>李慧</b><span>预置示例居民</span><code>13800006621 / 123456</code></div>
+              <p class="lfb-note">以上 5 个账号由后端初始化写入 MySQL 的 qh_account 表（builtin=1），密码以 PBKDF2 加盐哈希保存；区级总评端与社区工作台（社区端工作人员入口）不开放注册；注册时选择所在社区即可加入对应社区端，除预置示例外可自助注册新账号。</p>
+            </div>
+          </details>
+        </div>
+        <div id="loginRegPane" style="display:none">
+          <div class="lf-reg-head"><span class="lf-reg-badge"><svg class="ic ic-14"><use href="#i-users"></use></svg>仅社区端开放居民注册</span><em>区级总评端与社区工作台账号由数据库内置，不开放注册</em></div>
+          <div class="lf-field"><label>姓名</label><div class="lf-input"><svg class="ic"><use href="#i-user"></use></svg><input id="regName" maxlength="20" autocomplete="name" placeholder="请输入真实姓名（上报与复评时展示）"></div></div>
+          <div class="lf-field"><label>手机号（作为登录账号）</label><div class="lf-input"><svg class="ic"><use href="#i-phone"></use></svg><input id="regPhone" maxlength="11" inputmode="numeric" autocomplete="tel" placeholder="请输入 11 位手机号"></div></div>
+          <div class="lf-field"><label>所在社区</label><div class="lf-input"><svg class="ic"><use href="#i-building"></use></svg><select id="regCid" class="lf-select"></select></div></div>
+          <div class="lf-2col">
+            <div class="lf-field"><label>设置密码</label><div class="lf-input"><svg class="ic"><use href="#i-shield"></use></svg><input id="regPwd" type="password" maxlength="20" autocomplete="new-password" placeholder="6—20 位"></div></div>
+            <div class="lf-field"><label>确认密码</label><div class="lf-input"><svg class="ic"><use href="#i-shield"></use></svg><input id="regPwd2" type="password" maxlength="20" autocomplete="new-password" placeholder="再次输入密码"></div></div>
+          </div>
+          <button class="lf-submit" id="regBtn">注册并加入社区端</button>
+          <div class="lf-hint"><span>注册信息实时写入本地 MySQL，注册成功即自动登录</span></div>
+        </div>
+        <div id="loginQrPane" style="display:none">
+          <div class="login-qr"><div class="qr-box" id="qrBox"></div><p>使用微信扫一扫登录<br>演示环境二维码不可真实扫码</p><button class="lf-submit" id="loginQrBtn">模拟扫码登录 · 区级总评端</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 客户端通用弹窗：社区端公开摘要 / 社区工作台工单详情 -->
+<div class="pm-overlay" id="pubModal">
+  <div class="pm-box" role="dialog" aria-modal="true">
+    <button type="button" class="pm-close" id="pubModalClose" data-pm-close="1" title="关闭"><svg class="ic"><use href="#i-x"></use></svg></button>
+    <div id="pubModalBody"></div>
+  </div>
+</div>
+
+<div class="chart-tip" id="gTip"></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="boot.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
