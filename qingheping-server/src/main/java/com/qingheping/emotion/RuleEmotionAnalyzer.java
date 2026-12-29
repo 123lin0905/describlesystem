@@ -10,13 +10,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 规则版情绪识别（占位实现）：按情绪词典计分，结合程度副词、感叹号估计强度；按人群关键词识别关爱对象。
- * 仅用于演示流程，接入多模态大模型后由新的 EmotionAnalyzer 实现替换。
+ * 规则版情绪识别（大模型不可用时兜底）：按情绪词典计分，结合程度副词、感叹号估计强度；按人群关键词识别关爱对象。
  */
 @Component
 public class RuleEmotionAnalyzer implements EmotionAnalyzer {
 
-    public static final String ENGINE = "规则引擎 v1（占位，待接入大模型）";
+    public static final String ENGINE = "规则引擎（关键词）";
 
     private static final Map<String, String[]> LEX = new LinkedHashMap<>();
     private static final Map<String, Integer> BASE = Map.of("求助", 62, "无助", 66, "愤怒", 58, "焦虑", 52, "不满", 40, "满意", 45, "平和", 20);

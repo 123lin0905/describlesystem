@@ -188,7 +188,7 @@
             <svg class="kpi-spark" data-spark="" data-color="#0E9E8C" viewBox="0 0 84 34"></svg>
           </div>
           <div class="kpi">
-            <div class="kpi-top"><span class="kpi-label">满意度均分（实时样本）</span><span class="kpi-ic sky"><svg class="ic ic-16"><use href="#i-users"></use></svg></span></div>
+            <div class="kpi-top"><span class="kpi-label">满意度均分</span><span class="kpi-ic sky"><svg class="ic ic-16"><use href="#i-users"></use></svg></span></div>
             <div class="kpi-val"><span id="kpiSat" data-count="79.9" data-dec="1">79.9</span><span class="unit">分</span></div>
             <div class="kpi-foot"><span id="kpiSatFoot">实时满意度样本 · 与快照合成</span></div>
             <svg class="kpi-spark" data-spark="" data-color="#3B82F6" viewBox="0 0 84 34"></svg>
@@ -204,7 +204,7 @@
           <div class="col-5">
             <div class="card">
               <div class="card-h">
-                <div><div class="card-title">综合得分趋势</div><div class="card-sub">区均综合分 · 历史点为预置趋势，最近一期为实时综评</div></div>
+                <div><div class="card-title">综合得分趋势</div><div class="card-sub">区均综合分 · 按现行口径逐期重算，最近一期为实时综评</div></div>
                 <div class="card-tools"><div class="seg" id="trendSeg"><button class="on" data-range="m6">近 6 月</button><button data-range="w12">近 12 周</button></div></div>
               </div>
               <div class="card-b">
@@ -254,7 +254,7 @@
               <div class="card-b">
                 <div class="heatmap" id="heatmap"></div>
                 <div class="hm-scale"><span>62 分</span><span class="bar"></span><span>96 分</span></div>
-                <div class="hm-note">色阶按 62—96 分线性映射 · 演示评分快照</div>
+                <div class="hm-note">色阶按 62—96 分线性映射</div>
               </div>
             </div>
           </div>
@@ -270,7 +270,7 @@
 
         <div class="card mt-20">
           <div class="card-h">
-            <div><div class="card-title">最新评价</div><div class="card-sub">AI 已完成结构化，待立案的负向评价可一键转工单</div></div>
+            <div><div class="card-title">最新评价</div><div class="card-sub">待立案的负向评价可直接转工单</div></div>
             <div class="card-tools">
               <div class="seg" id="dashEvalTabs"><button class="on" data-tab="all">全部</button><button data-tab="neg">负向</button><button data-tab="review">待复核</button></div>
             </div>
@@ -285,7 +285,7 @@
         <div class="page-head">
           <div>
             <h1>评价中心</h1>
-            <p>多模态评价证据与 AI 结构化结果<span class="sep"></span>左侧列表与右侧详情等高对齐，各自独立滚动</p>
+            <p>居民上报的照片、描述与识别结果</p>
           </div>
           <div class="head-actions">
             <button class="btn btn-outline" id="evExportBtn"><svg class="ic"><use href="#i-download"></use></svg>导出评价</button>
@@ -349,7 +349,7 @@
             <div class="card-b"><div class="tree" id="indTree"></div></div>
           </div>
           <div class="card">
-            <div class="card-h"><div><div class="card-title" id="indEditTitle">指标编辑</div><div class="card-sub">修改仅作用于本次演示会话</div></div></div>
+            <div class="card-h"><div><div class="card-title" id="indEditTitle">指标编辑</div><div class="card-sub">保存后实时重算各社区得分</div></div></div>
             <div class="card-b" id="indEdit"></div>
           </div>
         </div>
@@ -379,7 +379,7 @@
         <div class="page-head">
           <div>
             <h1>专题分析</h1>
-            <p>基于 2026Q4 演示快照的横向对比与结构分析<span class="sep"></span>四张图均为真实派生计算</p>
+            <p>2026Q4 各社区横向对比与结构分析</p>
           </div>
           <div class="head-actions">
             <button class="btn btn-outline" id="anaExportBtn"><svg class="ic"><use href="#i-download"></use></svg>导出图表数据</button>
@@ -514,8 +514,8 @@
 <div class="bs-overlay" id="bigscreen">
   <div class="bs-stage" id="bsStage">
     <div class="bs-head">
-      <div class="bs-meta"><span class="live"></span>2026-12-21 星期一 · 演示数据快照 · 每 15 秒轮播聚焦</div>
-      <div class="bs-title"><h1>金牛区社区治理知识图谱</h1><p>COMMUNITY GOVERNANCE KNOWLEDGE GRAPH</p></div>
+      <div class="bs-meta"><span class="live"></span>实时数据 · 每 15 秒轮播聚焦</div>
+      <div class="bs-title"><h1>金牛区全区治理态势</h1><p>DISTRICT GOVERNANCE SITUATION</p></div>
       <div class="bs-right">
         <div class="bs-clock"><span id="bsClock">10:37:46</span></div>
         <button class="bs-btn" id="bsBack"><svg class="ic ic-14"><use href="#i-chevron-left"></use></svg>返回区级总评端</button>
@@ -524,7 +524,7 @@
     <div class="bs-main">
       <div class="bs-col">
         <div class="bs-panel bs-trend">
-          <div class="bs-pt">综合得分趋势<small>区均 · 近 6 个月（示意）</small></div>
+          <div class="bs-pt">综合得分趋势<small>区均 · 近 6 个月</small></div>
           <div class="bs-trend-top">
             <div class="big" id="bsBig">76.3<small>分</small></div>
             <div class="up">实时</div>
@@ -537,21 +537,13 @@
           <div id="bsRank"></div>
         </div>
       </div>
-      <div class="bs-panel bs-graph-panel">
-        <div class="bs-graph-head">
-          <div class="bs-pt">社区—指标关联图谱<small>悬浮或点击社区节点聚焦其指标关联</small></div>
-          <div class="bs-graph-legend">
-            <span><i style="background:#2DD4BF"></i>优秀</span>
-            <span><i style="background:#38BDF8"></i>良好</span>
-            <span><i style="background:#F6C453"></i>合格</span>
-            <span><span class="ln" style="border-color:#F0684A"></span>短板关联</span>
-            <span><span class="ln" style="border-color:#2DD4BF"></span>优势关联</span>
-          </div>
-        </div>
-        <div class="bs-graph-wrap">
-          <svg id="bsGraph" viewBox="0 0 900 620" preserveAspectRatio="xMidYMid meet"></svg>
-          <div class="bs-graph-hint"><svg class="ic"><use href="#i-target"></use></svg>节点大小 = 综合分 · 外圈颜色 = 所属章节</div>
-        </div>
+      <div class="bs-panel bs-situ">
+        <div class="bs-pt">各社区治理态势<small>点击社区卡片聚焦 · 每 15 秒轮换</small></div>
+        <div class="bs-tiles" id="bsTiles"></div>
+        <div class="bs-pt bs-pt-gap">16 项客观指标得分<small>暖色为低分 · 框线为该社区相对短板</small></div>
+        <div class="bs-matrix" id="bsMatrix"></div>
+        <div class="bs-pt bs-pt-gap">诉求处置动态<small>最新工单</small></div>
+        <div class="bs-feed" id="bsFeed"></div>
       </div>
       <div class="bs-col">
         <div class="bs-panel bs-micro">
@@ -560,7 +552,7 @@
           <div id="bsMicro"></div>
         </div>
         <div class="bs-panel bs-alerts">
-          <div class="bs-pt">重点洞察<small>基于当前快照的规则触发</small></div>
+          <div class="bs-pt">重点关注<small>按当前得分自动生成</small></div>
           <div id="bsAlerts"></div>
         </div>
       </div>
@@ -569,8 +561,8 @@
       <div class="bs-kpi"><div class="kl"><i></i>综合得分 · 区均</div><div class="kv" id="bsKpiComp">76.3<small>分</small></div><div class="kd"><em>实时</em>四维加权</div></div>
       <div class="bs-kpi"><div class="kl"><i></i>客观本底均分</div><div class="kv" id="bsKpiObj">80.3<small>分</small></div><div class="kd"><em>55%</em>16 项加权</div></div>
       <div class="bs-kpi"><div class="kl"><i></i>满意度均分</div><div class="kv" id="bsKpiSat">79.9<small>分</small></div><div class="kd"><em>20%</em>实时样本</div></div>
-      <div class="bs-kpi"><div class="kl"><i></i>待处理工单</div><div class="kv" id="bsTodo">8<small>单</small></div><div class="kd"><em class="down">紧急 2 单</em>待响应</div></div>
-      <div class="bs-kpi"><div class="kl"><i></i>指标关联边</div><div class="kv">30<small>条</small></div><div class="kd">6 社区 × 5 关联</div></div>
+      <div class="bs-kpi"><div class="kl"><i></i>待处理工单</div><div class="kv" id="bsTodo">8<small>单</small></div><div class="kd" id="bsTodoSub"><em class="down">—</em>未办结</div></div>
+      <div class="bs-kpi"><div class="kl"><i></i>关爱优先在办</div><div class="kv" id="bsCare">0<small>单</small></div><div class="kd" id="bsCareSub">涉及独居老人、残疾人等</div></div>
     </div>
   </div>
 </div>
@@ -694,7 +686,7 @@
         </div>
       </div>
 
-      <div class="login-left-foot"><span>成都市金牛区</span><i></i><span>社区治理评价数据包</span><i></i><span>2026 Q4 · 演示原型</span></div>
+      <div class="login-left-foot"><span>成都市金牛区</span><i></i><span>社区治理评价数据包</span><i></i><span>2026 Q4</span></div>
     </div>
     <div class="login-right">
       <svg class="lr-deco" viewBox="0 0 900 1000" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
@@ -734,16 +726,15 @@
         <div class="lg-note" id="lgNote"><svg class="ic ic-14"><use href="#i-info"></use></svg><span>区级总评端 / 工作人员端 / 社区管理员账号由数据库内置；居民可在社区端自助注册（每个社区一个独立社区端）</span></div>
         <div class="login-tabs" id="loginTabs">
           <button class="on" data-ltab="pwd">账号登录</button>
-          <button data-ltab="qr">扫码登录</button>
           <button data-ltab="reg" class="lf-reg-tab" style="display:none" id="loginRegTab">注册账号</button>
         </div>
         <div id="loginPwdPane">
           <div class="lf-roles" id="loginRoles"></div>
           <div class="lf-field"><label>账号</label><div class="lf-input"><svg class="ic"><use href="#i-user"></use></svg><input id="loginAccount" value="admin@jinniucn" autocomplete="username" placeholder="请输入账号 / 手机号"></div></div>
           <div class="lf-field"><label>密码</label><div class="lf-input"><svg class="ic"><use href="#i-shield"></use></svg><input id="loginPwd" type="password" value="qinghe2026" autocomplete="current-password" placeholder="请输入密码"></div></div>
-          <div class="lf-field"><label>验证码</label><div class="lf-captcha-row"><div class="lf-input"><svg class="ic"><use href="#i-check"></use></svg><input id="loginCaptcha" placeholder="输入右侧 4 位验证码" maxlength="4"></div><div class="lf-captcha" id="captchaBox" title="点击刷新">7K2M</div></div></div>
+          <div class="lf-field"><label>验证码</label><div class="lf-captcha-row"><div class="lf-input"><svg class="ic"><use href="#i-check"></use></svg><input id="loginCaptcha" placeholder="输入右侧 4 位验证码" maxlength="4"></div><img class="lf-captcha" id="captchaBox" title="看不清？点击换一张" alt="验证码"></div></div>
           <button class="lf-submit" id="loginBtn">登录区级总评端</button>
-          <div class="lf-hint"><span id="loginHint">演示账号已填入，可直接点击登录</span><button id="loginForgot">忘记密码？</button></div>
+          <div class="lf-hint"><span id="loginHint">已填入内置账号，输入验证码即可登录</span><button id="loginForgot">忘记密码？</button></div>
           <details class="lf-builtin" id="lfBuiltin">
             <summary><svg class="ic ic-14"><use href="#i-info"></use></svg>查看数据库内置账号（区级总评端 / 工作人员端 / 社区端）</summary>
             <div class="lfb-body">
@@ -768,9 +759,6 @@
           </div>
           <button class="lf-submit" id="regBtn">注册并加入社区端</button>
           <div class="lf-hint"><span>注册信息实时写入本地 MySQL，注册成功即自动登录</span></div>
-        </div>
-        <div id="loginQrPane" style="display:none">
-          <div class="login-qr"><div class="qr-box" id="qrBox"></div><p>使用微信扫一扫登录<br>演示环境二维码不可真实扫码</p><button class="lf-submit" id="loginQrBtn">模拟扫码登录 · 区级总评端</button></div>
         </div>
       </div>
     </div>

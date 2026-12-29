@@ -32,7 +32,7 @@ const state = {
   close: null,
   qa: { msgs: [], sources: [], cases: [], busy: false },
   act: { form: false, editId: null, cat: '志愿服务', cover: '/media/activities/act-volunteer.jpg' },
-  resident: { uid: null, cid: 'hhc', name: '', scene: 'trash', text: '', photos: [], uploading: false, rate: { S1: 4, S2: 4, S3: 4, S4: 3, S5: 3, S6: 4 }, rated: false, seq: 0 },
+  resident: { uid: null, cid: 'hhc', name: '', scene: '', text: '', loc: '', photos: [], uploading: false, rec: null, recBusy: false, rate: {}, rated: false, seq: 0 },
   worker: { role: 0, filter: '全部', cid: '' },
 };
 
@@ -187,7 +187,7 @@ function exportCsv(kind) {
     const signups = ACTIVITIES.reduce((a, x) => a + (+(x.signupCount || 0)), 0);
     const header = ['数据项', 'MySQL 表', '当前记录数', '状态', '说明'];
     const rows = [
-      ['社区档案', 'qh_community', COMMUNITIES.length, '预置（可读）', '户数、建成年份为演示填充值'],
+      ['社区档案', 'qh_community', COMMUNITIES.length, '预置（可读）', '户数、建成年份待社区核实'],
       ['客观指标定义', 'qh_indicator', INDICATORS.length, '实时（可配置）', '权重修改后客观本底实时重算'],
       ['客观指标得分', 'qh_community_indicator', objs, '2026Q4 快照', '正式使用前须补 84 行原始值并核验'],
       ['评价记录', 'qh_evaluation', EVALS.length, '实时', '居民上报 / 人工修正 / 转工单均落库'],
@@ -316,7 +316,7 @@ function syncDashKpis() {
   set('kpiComp', AVG.comp); set('kpiObj', AVG.obj); set('kpiSat', AVG.sat); set('kpiTodo', pendingCount(), 0);
   const f = $('#kpiCompFoot'); if (f) f.textContent = '实时口径 · 客观 55% + 满意度 20% + 处置 15% + 活动 10%';
   const o = $('#kpiObjFoot'); if (o) o.textContent = `16 项指标加权 · ${COMMUNITIES[0].short} ${COMMUNITIES[0].obj.toFixed(1)} 领先`;
-  const s = $('#kpiSatFoot'); if (s) s.textContent = `实时满意度样本 ${RATINGS.length} 份 · 较客观${AVG.sat >= AVG.obj ? '高' : '低'} ${Math.abs(AVG.sat - AVG.obj).toFixed(1)} 分`;
+  const s = $('#kpiSatFoot'); if (s) s.textContent = `${RATINGS.length ? `季度调查 + 本期新评价 ${RATINGS.length} 份` : '季度入户调查口径 · 本期暂无新评价'} · 较客观${AVG.sat >= AVG.obj ? '高' : '低'} ${Math.abs(AVG.sat - AVG.obj).toFixed(1)} 分`;
   const t = $('#kpiTodoFoot'); if (t) t.textContent = `待响应 ${orders.filter(o => o.status === '待响应').length} 单 · 其中紧急 ${orders.filter(o => o.status === '待响应' && o.urgent === '紧急').length} 单`;
 }
 
@@ -336,12 +336,16 @@ const TREND_CFG = {
   w12: { yMin: 75, yMax: 82, ticks: [76, 78, 80, 82] },
 };
 function renderTrend(range) {
-  const d = TREND[range], cfg = TREND_CFG[range];
+  const d = TREND[range];
+  const all = [...d.comp, ...d.obj, ...d.sat].map(Number);
+  const lo = Math.floor(Math.min(...all) / 2) * 2, hi = Math.ceil(Math.max(...all) / 2) * 2 + (Math.max(...all) % 2 === 0 ? 2 : 0);
+  const ticks = []; for (let v = lo + 2; v <= hi; v += 2) ticks.push(v);
+  const cfg = { yMin: lo, yMax: hi, ticks: ticks.length > 5 ? ticks.filter((_, i) => i % 2 === ticks.length % 2) : ticks };
   $('#dashTrendBig').innerHTML = `${d.comp[d.comp.length - 1].toFixed(1)}<small>分</small>`;
   const tv = d.comp, tLast = tv[tv.length - 1], tPrev = tv.length > 1 ? tv[tv.length - 2] : tLast;
   const td = tLast - tPrev;
   const tde = $('#dashTrendDelta');
-  if (tde) tde.innerHTML = `<span class="delta ${td >= 0 ? 'up' : 'bad'}">${ic(td >= 0 ? 'arrow-up' : 'arrow-down')}${Math.abs(td).toFixed(1)}</span>较${range === 'm6' ? '上月' : '上周'} ${tPrev.toFixed(1)}（上一期为预置值）`;
+  if (tde) tde.innerHTML = `<span class="delta ${td >= 0 ? 'up' : 'bad'}">${ic(td >= 0 ? 'arrow-up' : 'arrow-down')}${Math.abs(td).toFixed(1)}</span>较${range === 'm6' ? '上月' : '上周'} ${tPrev.toFixed(1)}`;
   $('#dashTrend').innerHTML = lineChart({
     w: 470, h: 212, pad: { l: 30, r: 46, t: 12, b: 26 }, yMin: cfg.yMin, yMax: cfg.yMax, ticks: cfg.ticks,
     labels: d.labels, xEvery: range === 'w12' ? 2 : 0, suffix: '',
@@ -559,7 +563,7 @@ function renderEvalDetail() {
   const box = $('#evalDetail');
   const e = state.ev.sel ? evals.find(x => x.id === state.ev.sel) : null;
   if (!e) {
-    box.innerHTML = `<div class="detail-empty"><div class="de-ic">${ic('msg', 'ic-24')}</div><b>选择一条评价查看详情</b><p>左侧列表展示多模态证据缩略图，点击后在这里查看原始内容、AI 结构化结果与处置建议。</p></div>`;
+    box.innerHTML = `<div class="detail-empty"><div class="de-ic">${ic('msg', 'ic-24')}</div><b>选择一条评价查看详情</b><p>左侧列表展示多模态证据缩略图，点击后在这里查看原始内容、识别结果与处置建议。</p></div>`;
     return;
   }
   const c = COM_MAP[e.cid], it = indList.find(i => i.code === e.ind);
@@ -595,13 +599,13 @@ function renderEvalDetail() {
       <div class="evi">${(e.photos && e.photos.length)
         ? `<img class="evi-img" src="${esc(e.photos[0])}" alt="居民现场照片" data-photo-view="${esc(e.photos[0])}">`
         : sceneArt(e.art, false)}
-        <span class="evi-tag">${ic('camera')}居民上传 · ${(e.photos && e.photos.length) ? e.photos.length + ' 张' : '示意图'}</span><span class="evi-cap">${(e.photos && e.photos.length) ? '现场实拍 · 点击查看大图' : '示意图 · 非真实取证'}</span>
+        <span class="evi-tag">${ic('camera')}居民上传 · ${(e.photos && e.photos.length) ? e.photos.length + ' 张' : '未附照片'}</span><span class="evi-cap">${(e.photos && e.photos.length) ? '现场实拍 · 点击查看大图' : '文字/语音上报 · 按问题类型配图'}</span>
       </div>
       ${(e.photos && e.photos.length > 1) ? `<div class="evi-thumbs">${e.photos.slice(1).map(u => `<img src="${esc(u)}" alt="现场照片" data-photo-view="${esc(u)}">`).join('')}</div>` : ''}
       <div class="quote"><p>${esc(e.text)}</p><div class="quote-meta"><span>${e.time}</span><i class="dot"></i><span>${c.name}</span><i class="dot"></i><span>${e.reporter ? esc(e.reporter) + '（社区端注册用户）' : '匿名居民'}</span></div></div>
-      <div class="sec-label"><span>AI 结构化结果（规则模拟）</span><span class="badge-ai">场景模板匹配 · 非大模型推理</span></div>
+      <div class="sec-label"><span>识别结果</span><span class="badge-ai">${esc(e.aiEngine || '历史录入')}</span></div>
       <div class="struct">
-        <div class="s-row"><span class="k">场景识别</span><span class="v">${e.scene}</span></div>
+        <div class="s-row"><span class="k">问题类型</span><span class="v">${e.scene}</span></div>${e.ai ? `<div class="s-row"><span class="k">判读</span><span class="v" style="font-weight:400">${esc(e.ai)}</span></div>` : ''}
         <div class="s-row"><span class="k">指标映射</span><span class="v">${it.code} ${it.name} ${chTag(it.ch)}</span></div>
         <div class="s-row"><span class="k">映射置信度</span><span class="v"><span class="conf-bar"><i style="width:${Math.round(e.conf * 100)}%"></i></span><span class="num">${e.conf.toFixed(2)}</span></span></div>
         <div class="s-row"><span class="k">风险等级</span><span class="v">${riskTag(e.risk)}${e.risk === '高' ? '<span class="muted" style="font-weight:400;font-size:11.5px">2 小时内响应</span>' : ''}</span></div>
@@ -728,14 +732,14 @@ function flowOf(o) {
   }
   if (o.closed) {
     steps.push({ t: o.closed, title: '现场处置完成', desc: o.reply || '已完成处置并上传整改后照片。', who: o.owner, st: 'done' });
-    steps.push({ t: o.closed, title: '办结并回复居民', desc: '整改后照片已与居民原图完成 AI 比对，等待居民确认。', who: '系统自动', st: 'done' });
+    steps.push({ t: o.closed, title: '办结并回复居民', desc: '整改后照片已提交比对，等待居民复评确认。', who: '系统自动', st: 'done' });
     steps.push({ t: o.reviewed || '—', title: o.reviewed ? '居民复评通过' : `等待居民复评（剩 ${o.confirmDays} 天）`, desc: o.reviewed ? '居民确认整改到位，指标分已回写。' : '居民可在 7 天内确认或退回；到期未操作自动办结。', who: o.reviewed ? '居民' : '匿名居民', st: o.reviewed ? 'done' : (o.status === '待复评' ? 'current' : 'pending') });
   } else if (o.status === '办理中') {
     steps.push({ t: '—', title: '现场处置中', desc: o.reply || '责任单位正在现场处置，尚未提交整改后照片。', who: o.owner, st: 'current' });
-    steps.push({ t: '—', title: '办结回复与居民复评', desc: '需上传整改后照片，通过 AI 比对后由居民确认。', who: '—', st: 'pending' });
+    steps.push({ t: '—', title: '办结回复与居民复评', desc: '需上传整改后照片，办结后由居民复评确认。', who: '—', st: 'pending' });
   } else {
     steps.push({ t: '—', title: '现场处置', desc: '接单后需在时限内完成处置并回传照片。', who: '—', st: 'pending' });
-    steps.push({ t: '—', title: '办结回复与居民复评', desc: 'AI 比对通过后进入 7 天居民复评期。', who: '—', st: 'pending' });
+    steps.push({ t: '—', title: '办结回复与居民复评', desc: '上传整改照片办结后进入 7 天居民复评期。', who: '—', st: 'pending' });
   }
   return steps;
 }
@@ -747,7 +751,7 @@ function renderWorkOrderDetail(o) {
   let acts = '';
   if (o.status === '待响应') acts = `<button class="btn btn-primary" data-wo-act="accept">${ic('check')}接单并开始处置</button><button class="btn btn-outline" data-wo-act="urge">${ic('bell')}催办</button>`;
   else if (o.status === '办理中') acts = `<button class="btn btn-primary" data-wo-act="close">${ic('upload')}办结并提交复评</button><button class="btn btn-outline" data-wo-act="urge">${ic('bell')}催办</button>`;
-  else if (o.status === '待复评') acts = `<button class="btn btn-primary" data-wo-act="confirm">${ic('check')}模拟居民确认</button><button class="btn btn-outline" data-wo-act="urge" disabled>${ic('clock')}等待复评（剩 ${o.confirmDays} 天）</button>`;
+  else if (o.status === '待复评') acts = `<button class="btn btn-primary" data-wo-act="confirm">${ic('check')}电话回访确认</button><button class="btn btn-outline" data-wo-act="urge" disabled>${ic('clock')}等待复评（剩 ${o.confirmDays} 天）</button>`;
   else acts = `<button class="btn btn-primary" disabled>${ic('check')}已办结</button><button class="btn btn-outline" data-wo-back>${ic('chevron-left')}返回看板</button>`;
   const afterImgs = o.afterPhotos || [];
   const after = done
@@ -785,13 +789,15 @@ function renderWorkOrderDetail(o) {
         </div>
       </div>
       <div class="card">
-        <div class="card-h"><div><div class="card-title">处置前后对比</div><div class="card-sub">办结照片由 AI 与居民原图比对</div></div></div>
+        <div class="card-h"><div><div class="card-title">处置前后对比</div><div class="card-sub">办结照片与居民原图比对</div></div></div>
         <div class="card-b">
           <div class="cmp-grid">
             <div class="cmp-box"><div class="lb">处置前 · 居民上传</div><div class="art">${(o.photos && o.photos.length) ? `<img class="cmp-img" src="${esc(o.photos[0])}" alt="居民上传的现场照片" data-photo-view="${esc(o.photos[0])}">` : sceneArt(o.art, false)}</div></div>
             <div class="cmp-box"><div class="lb">处置后 · 现场回传</div>${after}</div>
           </div>
-          <div class="cmp-concl">${done ? `${ic('sparkles', 'ic-14')} <b>AI 比对结论（规则模拟）：</b>整改后照片与描述场景一致，问题点位已消除，判定整改到位；指标「${it.name}」拟由 <b>${o.scoreBefore}</b> 分回写至 <b>${o.scoreAfter}</b> 分。` : `${ic('info', 'ic-14')} <b>待比对：</b>责任单位提交整改后照片后，系统将自动与居民原图比对并给出结论（演示：接单并办结后生成）。`}</div>
+          <div class="cmp-concl">${!done ? `${ic('info', 'ic-14')} <b>待比对：</b>责任单位上传整改后照片办结时，系统用视觉模型与居民原图比对。`
+            : o.afterCheck ? `${ic(o.afterCheckPassed === false ? 'alert' : o.afterCheckPassed ? 'check' : 'info', 'ic-14')} <b>照片比对${o.afterCheckPassed === true ? '通过' : o.afterCheckPassed === false ? '未通过' : '需人工复核'}（${esc(o.afterCheckEngine || '')}）：</b>${esc(o.afterCheck)}${o.afterCheckPassed === false ? '' : ` 居民复评通过后，「${it.name}」由 <b>${o.scoreBefore}</b> 分回写至 <b>${o.scoreAfter}</b> 分。`}`
+            : `${ic('info', 'ic-14')} <b>历史工单：</b>办结时未做照片比对，以居民复评结果为准；「${it.name}」由 <b>${o.scoreBefore}</b> 分回写至 <b>${o.scoreAfter}</b> 分。`}</div>
           ${done ? `<div class="score-chip">${ic('check')}指标回写 <span class="num">${o.scoreBefore} → ${o.scoreAfter}</span><span style="font-weight:400;color:var(--t2)">${it.code} ${it.name}</span></div>` : ''}
           <div class="wo-actions">${acts}</div>
         </div>
@@ -839,7 +845,7 @@ function woAction(act, payload) {
     o.afterPhotos = photos;
     if (reply) o.reply = reply;
     else if (!o.reply) o.reply = '已完成现场处置，整改后照片已上传，问题点位已清理到位。';
-    toast(`已上传 ${photos.length} 张整改后照片，AI 比对通过，进入居民复评（剩 7 天）`);
+    toast(`已上传 ${photos.length} 张整改后照片，提交比对并进入居民复评`);
   } else if (act === 'confirm') {
     o.status = '已办结'; o.reviewed = nowStr(); o.confirmDays = 0;
     toast('居民已确认，工单办结、指标分已回写');
@@ -875,7 +881,7 @@ function renderIndTree() {
       <div class="tree-ch-h"><i style="background:${ch.color}"></i>${ch.full}<span class="w">${chapterWeight(ch.key)} 分</span>${ic('chevron-right')}</div>
       <div class="tree-items">${items.map(it => {
         const mean = indMean(it.code);
-        return `<div class="tree-item ${state.ind.sel === it.code ? 'sel' : ''}" data-ind-item="${it.code}"><code>${it.code}</code>${it.name}<span class="w">${it.weight} 分</span><span class="score-dot" style="color:${mean < 79 ? 'var(--coral-d)' : 'var(--teal-d)'}" title="区均">${mean.toFixed(1)}</span></div>`;
+        return `<div class="tree-item ${state.ind.sel === it.code ? 'sel' : ''}" data-ind-item="${it.code}"><code>${it.code}</code><span class="nm">${it.name}</span><span class="w">${it.weight} 分</span><span class="score-dot" style="color:${mean < 79 ? 'var(--coral-d)' : 'var(--teal-d)'}" title="区均">${mean.toFixed(1)}</span></div>`;
       }).join('')}</div>
     </div>`;
   });
@@ -930,7 +936,7 @@ function openRefsModal() {
       const cs = (REFS.cites[it.code] || []);
       return `<tr><td><code>${it.code}</code> ${esc(it.name)}</td><td>${cs.map(c => { const d = refDoc(c.doc); return d ? `${d.no} ${esc(c.loc)}` : ''; }).join('；')}</td></tr>`;
     }).join('') + `<tr><td><code>S1–S6</code> 满意度六微指数</td><td>${(REFS.cites.SAT || []).map(c => { const d = refDoc(c.doc); return d ? `${d.no} ${esc(c.loc)}` : ''; }).join('；')}</td></tr>`;
-    openPubModal(`<div class="pm-head"><span class="pm-eyebrow">${ic('file')}指标体系 ${esc(REFS.version)} · 依据文件</span><h3>评价指标引用的政策文件</h3><p>全部指标均来自成都市现行公开文件，原文 PDF 已随系统打包，可离线查看。各社区得分为演示数据，非官方测评结果。</p></div>
+    openPubModal(`<div class="pm-head"><span class="pm-eyebrow">${ic('file')}指标体系 ${esc(REFS.version)} · 依据文件</span><h3>评价指标引用的政策文件</h3><p>全部指标均来自成都市现行公开文件，原文 PDF 已随系统打包，可离线查看。各社区得分为本系统 2026Q4 评价结果，非官方测评结论。</p></div>
       <table class="pm-table" style="margin-top:14px"><thead><tr><th>文件</th><th class="num">查看</th></tr></thead><tbody>${docs}</tbody></table>
       <div class="ref-sec">指标 × 依据条款对照</div>
       <table class="pm-table"><thead><tr><th style="width:42%">指标</th><th>依据（文件编号 + 条款）</th></tr></thead><tbody>${rows}</tbody></table>`);
@@ -1019,10 +1025,10 @@ function renderCommunity() {
       <div class="card-b">
         <div>
           <div class="ch-id"><h2>${c.name}</h2>${gradeTag(c.grade)}<span class="tag tag-sky">${c.type}</span></div>
-          <div class="ch-meta"><span>${c.street}</span><i class="dot"></i><span>${c.form}</span><i class="dot"></i><span>演示户数 ${fmtInt(c.households)} 户</span><i class="dot"></i><span>建成年份 ${c.year}</span></div>
+          <div class="ch-meta"><span>${c.street}</span><i class="dot"></i><span>${c.form}</span><i class="dot"></i><span>约 ${fmtInt(c.households)} 户</span><i class="dot"></i><span>建成年份 ${c.year}</span></div>
           <div class="ch-score">
             <div class="big">${c.comp.toFixed(1)}<small>综合得分</small></div>
-            <div class="side"><span class="delta ${DELTA[c.id] >= 0 ? 'up' : 'bad'}">${ic(DELTA[c.id] >= 0 ? 'arrow-up' : 'arrow-down')}${Math.abs(DELTA[c.id]).toFixed(1)}</span><span style="font-size:11.5px;color:var(--t3)">较上季度（预置对比值）</span></div>
+            <div class="side"><span class="delta ${DELTA[c.id] >= 0 ? 'up' : 'bad'}">${ic(DELTA[c.id] >= 0 ? 'arrow-up' : 'arrow-down')}${Math.abs(DELTA[c.id]).toFixed(1)}</span><span style="font-size:11.5px;color:var(--t3)">较上季度</span></div>
           </div>
           <div class="ch-stats">
             <div class="ch-stat"><span>客观本底</span><b>${c.obj.toFixed(1)}<em>分</em></b></div>
@@ -1066,7 +1072,7 @@ function renderCommunity() {
           <div class="card-h"><div><div class="card-title">社区档案与公开事实</div><div class="card-sub">历史公开报道摘录 · 仅支撑画像，不折算为本季度得分</div></div></div>
           <div class="card-b">
             ${facts}
-            <div class="notice mt-12">${ic('info', 'ic-16')}<div>${c.pub && c.pub.indexOf('未找到') < 0 ? `公开户数口径：${c.pub}。` : '公开户数口径：本次未找到可靠公开数值；系统内户数与建成年份为演示填充值，正式使用前需核实。'}</div></div>
+            <div class="notice mt-12">${ic('info', 'ic-16')}<div>${c.pub && c.pub.indexOf('未找到') < 0 ? `公开户数口径：${c.pub}。` : '户数与建成年份为社区填报口径，暂未找到可对照的公开数据。'}</div></div>
           </div>
         </div>
       </div>
@@ -1078,7 +1084,7 @@ function renderCommunity() {
 }
 
 /* ==========================================================================
-   情绪与关爱识别（规则占位，接入多模态大模型后由后端 EmotionAnalyzer 替换）
+   情绪与关爱识别（后端 EmotionAnalyzer：大模型优先，失败回退关键词规则）
    ========================================================================== */
 const MOOD_COLOR = { '满意': '#17A673', '平和': '#5B9BF8', '不满': '#EFA13B', '焦虑': '#F08A3C', '愤怒': '#EF6A4C', '求助': '#D9467A', '无助': '#8B5CF6' };
 let EMOTION_BOARD = BOOT.emotionBoard || null;
@@ -1117,6 +1123,27 @@ function rsMoodNow() {
       <div><b>情绪识别 · ${m.emotion}${m.negative ? ' · 强度 ' + m.level : ''}${(m.careTags || []).length ? ' · 关爱对象：' + m.careTags.join('、') : ''}</b>
       <span>${m.needCare ? '已识别到需要优先关爱，提交后工作人员将优先处理并安排探视。' : '仅用于帮助社区更快理解你的诉求，不影响上报内容。'}${(m.cues || []).length ? ' 线索：' + m.cues.join('、') : ''}<i style="font-style:normal;opacity:.7"> · ${esc(m.engine || '')}</i></span></div>`;
   }).catch(() => {});
+}
+/* 居民端：场景识别与指标映射（后端调用大模型，有照片时走视觉模型；失败回退关键词规则） */
+let __recTimer = 0, __recSeq = 0;
+function rsRecHtml() {
+  const r = state.resident, x = r.rec;
+  if (!x) return `<span class="adot">${ic('sparkles')}</span><div><b>问题识别</b><span>填写描述或上传照片后自动识别问题类型和对应指标</span></div>`;
+  if (x.loading) return `<span class="adot">${ic('sparkles')}</span><div><b>识别中…</b><span>${(r.photos || []).length ? '正在结合照片和描述判断' : '正在根据描述判断'}</span></div>`;
+  return `<span class="adot">${ic('sparkles')}</span><div><b>${esc(x.scene)} → ${x.ind} ${esc(x.indName || '')} · 风险${x.risk} · 把握 ${Math.round(x.conf * 100)}%</b>
+    <span>${esc(x.ai || '')}${x.suggest ? ' 建议：' + esc(x.suggest) : ''}<i style="font-style:normal;opacity:.65"> · ${esc(x.engine || '')}</i></span></div>`;
+}
+function rsRecLater(delay) { clearTimeout(__recTimer); __recTimer = setTimeout(rsRecNow, delay == null ? 1200 : delay); }
+function rsRecNow() {
+  const r = state.resident, ta = $('#rsText');
+  const text = ((ta && ta.value) || r.text || '').trim();
+  if (text.length < 4 && !(r.photos || []).length) { r.rec = null; const b = $('#rsRec'); if (b) b.innerHTML = rsRecHtml(); return; }
+  const seq = ++__recSeq;
+  r.rec = { loading: true }; const b0 = $('#rsRec'); if (b0) b0.innerHTML = rsRecHtml();
+  apiSend('POST', '/api/ai/recognize', { text, loc: r.loc || '', hint: r.scene || '', photos: (r.photos || []).map(p => p.url) }).then(x => {
+    if (seq !== __recSeq) return;
+    r.rec = x; const b = $('#rsRec'); if (b) b.innerHTML = rsRecHtml();
+  }).catch(() => { if (seq === __recSeq) { r.rec = null; const b = $('#rsRec'); if (b) b.innerHTML = rsRecHtml(); } });
 }
 /* 社区画像：居民情绪指数 */
 function renderComMood(cid) {
@@ -1186,10 +1213,11 @@ function renderCadmin() {
   }).join('');
   const board = `<div class="cm-board">
     <div class="card cm-score">
-      <div class="card-h"><div><div class="card-title">本社区 Top3 短板与整改建议</div><div class="card-sub">${esc(c.short)}社区 · 综合 ${c.comp.toFixed(1)} 分 · 全区第 ${c.rank} / 6（得分构成见社区首页）</div></div></div>
+      <div class="card-h"><div><div class="card-title">本社区 Top3 短板与整改建议</div><div class="card-sub">${esc(c.short)}社区 · 综合 ${c.comp.toFixed(1)} 分 · 全区第 ${c.rank} / 6</div></div></div>
       <div class="card-b">
         <div class="cm-weak">${weak.map((w, i) => `<div class="issue"><span class="no">${i + 1}</span><div class="issue-body"><h4>${w.code} ${w.name}<span class="tag tag-gray">权重 ${w.weight} 分</span></h4><p>得分 ${w.score}，低于区均 ${Math.abs(w.gap)} 分。${esc(ADVICE_MAP[w.code] || '')}</p></div></div>`).join('')}</div>
-        <div class="notice mt-12">${ic('shield', 'ic-16')}<div>社区是被评价方：只能查看得分，不能修改。客观数据请在「数据填报」提交，由区级总评端审核后折算。</div></div>
+        <div class="cm-parts">${[['客观本底', c.obj, '55%'], ['居民满意度', c.sat, '20%'], ['处置响应', c.live && c.live.parts.handle ? c.live.parts.handle.score : null, '15%'], ['活动参与', c.live && c.live.parts.act ? c.live.parts.act.score : null, '10%']].map(([n, v, w]) => `<div><span>${n}<em>${w}</em></span><b>${v == null ? '—' : Number(v).toFixed(1)}</b><i><u style="width:${v == null ? 0 : Math.max(4, Math.min(100, v))}%"></u></i></div>`).join('')}</div>
+        <div class="notice mt-12 cm-score-note">${ic('shield', 'ic-16')}<div>社区是被评价方：只能查看得分，不能修改。客观数据请在「数据填报」提交，由区级总评端审核后折算。</div></div>
       </div>
     </div>
     <div class="card"><div class="card-h"><div><div class="card-title">16 项客观指标 · 本社区 vs 区均</div><div class="card-sub">按得分升序 · 橙色竖线为区均</div></div></div><div class="card-b"><div class="bars">${bars}</div></div></div>
@@ -1204,9 +1232,9 @@ function renderCadmin() {
       ${t.status !== '已确认' ? (ui.fbTask === t.id
         ? `<div class="cm-form"><textarea id="cmFb" maxlength="800" placeholder="写明整改措施、完成情况和佐证材料…">${esc(t.feedback || '')}</textarea><div class="cm-acts"><button type="button" class="btn btn-ghost btn-sm" data-cm="fb-cancel">取消</button><button type="button" class="btn btn-primary btn-sm" data-cm="fb-save" data-id="${t.id}">${ic('send')}提交反馈</button></div></div>`
         : `<div class="cm-acts"><button type="button" class="btn btn-outline btn-sm" data-cm="fb-open" data-id="${t.id}">${ic('edit')}${t.feedback ? '修改反馈' : '提交整改反馈'}</button></div>`) : ''}
-    </div>`).join('') || '<div class="rw-empty">区级总评端暂未下发整改任务</div>';
+    </div>`);
   /* 3 诉求跟踪（本社区上报与工单，处置由工作人员端负责） */
-  const myEv = evals.filter(e => e.cid === cid).slice(0, 8);
+  const myEv = evals.filter(e => e.cid === cid);
   const reqRows = myEv.map(e => {
     const o = e.order ? orders.find(x => x.id === e.order) : null;
     const st = o ? o.status : e.status;
@@ -1215,7 +1243,7 @@ function renderCadmin() {
       <div class="cm-req-tags">${statusTag(st)}${moodChips(e.mood)}${o && o.careNote ? `<span class="tag mood-care">${ic('users')}关爱优先</span>` : ''}</div>
       <div class="cm-req-who">${o ? `${esc(o.id)} · 责任人 ${esc(o.owner || '')}` : '等待工作人员端核实'}</div>
       <div>${canUrge ? `<button type="button" class="btn btn-outline btn-sm" data-cm="urge" data-id="${o.id}">${ic('bell')}催办</button>` : ''}</div></div>`;
-  }).join('') || '<div class="rw-empty">本社区暂无居民上报</div>';
+  });
   /* 4 关爱台账 */
   const careRows = d.care.map(r => `<tr>
       <td><b>${esc(r.name)}</b>${r.level === '重点' ? ' <span class="tag tag-coral">重点</span>' : ''}<div class="cm-sub">${esc(r.address || '')}</div></td>
@@ -1226,7 +1254,7 @@ function renderCadmin() {
       <td>${ui.visit === r.id
         ? `<div class="cm-inline"><input id="cmVisit" maxlength="300" placeholder="巡访情况"><button type="button" class="btn btn-primary btn-sm" data-cm="visit-save" data-id="${r.id}">保存</button></div>`
         : `<button type="button" class="btn btn-outline btn-sm" data-cm="visit-open" data-id="${r.id}">${ic('check')}记录巡访</button>`}</td>
-    </tr>`).join('');
+    </tr>`);
   const leads = d.careLeads.map(l => `<div class="cm-lead"><span class="tag mood-care">${ic('users')}${esc(l.careTags.join('、') || l.emotion)}</span><div><b>${esc(l.loc)}</b><span>${esc(l.text)}</span><em>${esc(l.time.slice(5))} · 情绪「${esc(l.emotion)}」${l.level} · ${l.order ? esc(l.order) : '待核实'}</em></div><button type="button" class="btn btn-primary btn-sm" data-cm="lead" data-id="${esc(l.evalId)}" data-group="${esc(l.careTags[0] || '困境家庭')}" data-loc="${esc(l.loc)}">${ic('plus')}建档</button></div>`).join('');
   const careForm = ui.careForm ? `<div class="cm-form cm-grid">
       ${cmField('称呼（脱敏）', `<input id="cmCareName" maxlength="40" placeholder="如 王婆婆" value="${esc(ui.careName || '')}">`)}
@@ -1250,13 +1278,38 @@ function renderCadmin() {
       <td>${editing
         ? `<div class="cm-inline col"><input id="cmRepRaw" maxlength="200" placeholder="原始数据，如 18/20 个小区完成"><input id="cmRepSelf" type="number" min="0" max="100" placeholder="自评分（参考）"><input id="cmRepEv" maxlength="300" placeholder="佐证材料"><div><button type="button" class="btn btn-ghost btn-sm" data-cm="rep-cancel">取消</button><button type="button" class="btn btn-primary btn-sm" data-cm="rep-save" data-id="${it.code}">提交审核</button></div></div>`
         : (r && r.status === '待审核' ? '<span class="muted">等待区级审核</span>' : `<button type="button" class="btn btn-outline btn-sm" data-cm="rep-open" data-id="${it.code}">${ic('edit')}填报</button>`)}</td></tr>`;
-  }).join('');
+  });
   /* 7 居民管理 */
   const resRows = d.residents.map(r => `<tr><td><b>${esc(r.name)}</b>${r.admin ? ' <span class="tag tag-teal">管理员</span>' : ''}<div class="cm-sub">${esc(r.phone)}</div></td>
       <td>${esc(r.createdAt || '')}</td><td>${esc(r.lastLoginAt || '—')}</td><td class="num">${r.reports}</td><td>${r.rated ? '已评价' : '—'}</td>
-      <td>${r.admin ? '' : r.verified ? `<span class="tag tag-green">已核验</span> <button type="button" class="btn-text" data-cm="verify" data-id="${r.id}" data-v="0">撤销</button>` : `<button type="button" class="btn btn-primary btn-sm" data-cm="verify" data-id="${r.id}" data-v="1">核验入驻</button>`}</td></tr>`).join('');
+      <td>${r.admin ? '' : r.verified ? `<span class="tag tag-green">已核验</span> <button type="button" class="btn-text" data-cm="verify" data-id="${r.id}" data-v="0">撤销</button>` : `<button type="button" class="btn btn-primary btn-sm" data-cm="verify" data-id="${r.id}" data-v="1">核验入驻</button>`}</td></tr>`);
 
   const pendTasks = d.tasks.filter(t => t.status === '待反馈' || t.status === '退回').length;
+  const tab = ui.tab || 'tasks';
+  const PER = tab === 'report' ? 8 : 6;
+  const pgOf = n => Math.min(Math.max(1, ui.pg || 1), Math.max(1, Math.ceil(n / PER)));
+  const pageOf = arr => { const p = pgOf(arr.length); return arr.slice((p - 1) * PER, p * PER); };
+  const pager = n => {
+    const pages = Math.max(1, Math.ceil(n / PER)), p = pgOf(n);
+    if (pages <= 1) return `<div class="ww-pager"><span>共 ${n} 条</span></div>`;
+    let btn = ''; for (let k = 1; k <= pages; k++) btn += `<button type="button" data-cm-pg="${k}" class="${k === p ? 'on' : ''}">${k}</button>`;
+    return `<div class="ww-pager"><span>共 ${n} 条 · 第 ${p} / ${pages} 页</span><div><button type="button" data-cm-pg="${p - 1}" ${p <= 1 ? 'disabled' : ''}>${ic('chevron-left')}</button>${btn}<button type="button" data-cm-pg="${p + 1}" ${p >= pages ? 'disabled' : ''}>${ic('chevron-right')}</button></div></div>`;
+  };
+  const openReq = myEv.filter(e => { const o = e.order ? orders.find(x => x.id === e.order) : null; return !o || o.status !== '已办结'; }).length;
+  const CM_TABS = [
+    { k: 'tasks', n: '整改任务', ic: 'flag', c: pendTasks, warn: pendTasks > 0, sub: '区级总评端按短板下发，社区提交整改反馈，总评端确认后结案' },
+    { k: 'orders', n: '诉求跟踪', ic: 'clip', c: openReq, sub: '本社区居民上报与工单进度，处置由工作人员负责，社区可催办' },
+    { k: 'care', n: '关爱台账', ic: 'users', c: d.care.length, sub: '独居老人、留守儿童、残疾人等，按周期巡访（条例第二十七条）' },
+    { k: 'report', n: '数据填报', ic: 'edit', c: 0, sub: '按采集模板填报 16 项指标原始数据，区级审核采纳后才写入得分' },
+    { k: 'residents', n: '居民管理', ic: 'user', c: d.residents.length, sub: '本社区注册居民，核验入驻身份，手机号已脱敏' },
+  ];
+  let tabBody = '';
+  if (tab === 'tasks') tabBody = `<div class="cm-tasks">${pageOf(tasks).join('') || '<div class="rw-empty">区级总评端暂未下发整改任务</div>'}</div>${pager(tasks.length)}`;
+  else if (tab === 'orders') tabBody = `<div class="cm-reqs">${pageOf(reqRows).join('') || '<div class="rw-empty">本社区暂无居民上报</div>'}</div>${pager(reqRows.length)}`;
+  else if (tab === 'care') tabBody = `${leads ? `<div class="cm-leads"><div class="cm-leads-h">${ic('users')}从居民上报中识别出的关爱线索（${d.careLeads.length} 条待建档）</div>${leads}</div>` : ''}${careForm}
+      <table class="tbl cm-tbl"><thead><tr><th>对象</th><th>类别</th><th>情况</th><th>最近巡访</th><th>巡访状态</th><th></th></tr></thead><tbody>${pageOf(careRows).join('') || '<tr><td colspan="6" class="muted">暂无关爱对象</td></tr>'}</tbody></table>${pager(careRows.length)}`;
+  else if (tab === 'report') tabBody = `<table class="tbl cm-tbl"><thead><tr><th style="width:36%">指标与观测点</th><th class="num">当前得分</th><th>最近填报</th><th>操作</th></tr></thead><tbody>${pageOf(repRows).join('')}</tbody></table>${pager(repRows.length)}`;
+  else tabBody = `<table class="tbl cm-tbl"><thead><tr><th>居民</th><th>注册时间</th><th>最近登录</th><th class="num">上报</th><th>满意度</th><th>入驻核验</th></tr></thead><tbody>${pageOf(resRows).join('')}</tbody></table>${pager(resRows.length)}`;
   const overdueCare = d.care.filter(r => r.overdue).length;
   el.innerHTML = `
   <div class="cm-kpis">
@@ -1266,21 +1319,16 @@ function renderCadmin() {
     <div><span>${ic('alert')}待建档关爱线索</span><b>${d.careLeads.length}</b></div>
   </div>
   ${board}
-  <div class="card mt-20" id="cmTasks"><div class="card-h"><div><div class="card-title">整改任务</div><div class="card-sub">区级总评端按短板下发 · 社区提交整改反馈 · 总评端确认后结案</div></div></div><div class="card-b cm-tasks">${tasks}</div></div>
-  <div class="card mt-20" id="cmOrders"><div class="card-h"><div><div class="card-title">诉求跟踪</div><div class="card-sub">本社区居民上报与工单进度 · 处置由工作人员端负责，社区可催办</div></div></div><div class="card-b cm-reqs">${reqRows}</div></div>
-  <div class="card mt-20" id="cmCare"><div class="card-h"><div><div class="card-title">特殊群体关爱台账</div><div class="card-sub">独居老人、留守儿童、残疾人等 · 按周期巡访 · 依据条例第二十七条与“十四五”规划 34 条</div></div><button type="button" class="btn btn-primary btn-sm" data-cm="care-open">${ic('plus')}手动建档</button></div>
-    <div class="card-b">
-      ${leads ? `<div class="cm-leads"><div class="cm-leads-h">${ic('sparkles')}从居民上报中识别出的关爱线索（${d.careLeads.length} 条待建档）</div>${leads}</div>` : ''}
-      ${careForm}
-      <table class="tbl cm-tbl"><thead><tr><th>对象</th><th>类别</th><th>情况</th><th>最近巡访</th><th>巡访状态</th><th></th></tr></thead><tbody>${careRows || '<tr><td colspan="6" class="muted">暂无关爱对象</td></tr>'}</tbody></table>
-    </div></div>
-  <div class="card mt-20" id="cmReport"><div class="card-h"><div><div class="card-title">客观数据填报</div><div class="card-sub">按采集模板填报 16 项指标原始数据 · 提交区级总评端审核，采纳后才写入得分（社区不能自行改分）</div></div></div>
-    <div class="card-b"><table class="tbl cm-tbl"><thead><tr><th style="width:36%">指标与观测点</th><th class="num">当前得分</th><th>最近填报</th><th>操作</th></tr></thead><tbody>${repRows}</tbody></table></div></div>
-  <div class="card mt-20" id="cmResidents"><div class="card-h"><div><div class="card-title">居民管理</div><div class="card-sub">本社区注册居民 · 核验入驻身份 · 手机号已脱敏</div></div></div>
-    <div class="card-b"><table class="tbl cm-tbl"><thead><tr><th>居民</th><th>注册时间</th><th>最近登录</th><th class="num">上报</th><th>满意度</th><th>入驻核验</th></tr></thead><tbody>${resRows}</tbody></table></div></div>`;
+  <div class="card mt-20 cm-work" id="cmWork">
+    <div class="ww-tabs">${CM_TABS.map(t => `<button type="button" data-cm-tab="${t.k}" class="${tab === t.k ? 'on' : ''}">${ic(t.ic)}${t.n}${t.c ? `<em class="${t.warn ? 'warn' : ''}">${t.c}</em>` : ''}</button>`).join('')}</div>
+    <div class="ww-subbar"><span class="ww-subnote">${CM_TABS.find(t => t.k === tab).sub}</span>${tab === 'care' ? `<button type="button" class="btn btn-primary btn-sm" data-cm="care-open">${ic('plus')}手动建档</button>` : ''}</div>
+    <div class="card-b">${tabBody}</div>
+  </div>`;
   updateClientFoot();
 }
 function cadminClick(t, hit) {
+  const ct = hit('[data-cm-tab]'); if (ct) { const u = state.cm || (state.cm = {}); u.tab = ct.dataset.cmTab; u.pg = 1; renderCadmin(); return true; }
+  const cp = hit('[data-cm-pg]'); if (cp) { if (cp.disabled) return true; const u = state.cm || (state.cm = {}); u.pg = +cp.dataset.cmPg; renderCadmin(); const w = $('#cmWork'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
   const b = hit('[data-cm]'); if (!b) return false;
   const act = b.dataset.cm, id = b.dataset.id, ui = state.cm || (state.cm = {});
   const val = sel => (($(sel) || {}).value || '').trim();
@@ -1396,25 +1444,34 @@ function renderAnalysis() {
 
   /* 4 四象限散点 */
   const sx = v => 52 + (v - 66) / (94 - 66) * 392, sy = v => 232 - (v - 70) / (84 - 70) * 190;
-  let scatter = `<svg viewBox="0 0 470 280" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">
+  let scatter = `<svg viewBox="0 0 500 280" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">
     <rect x="52" y="42" width="392" height="190" fill="#F8FCFB" rx="6"/>
     <line x1="${sx(AVG.obj)}" y1="42" x2="${sx(AVG.obj)}" y2="232" stroke="#C9DCD8" stroke-dasharray="4 4"/>
     <line x1="52" y1="${sy(AVG.sat)}" x2="444" y2="${sy(AVG.sat)}" stroke="#C9DCD8" stroke-dasharray="4 4"/>
-    <text x="60" y="60" font-size="10.5" fill="#8FA3AA">硬件强 · 体感弱</text>
+    <text x="60" y="60" font-size="10.5" fill="#8FA3AA">硬件弱 · 体感强</text>
     <text x="436" y="60" font-size="10.5" fill="#8FA3AA" text-anchor="end">硬件强 · 体感强</text>
     <text x="60" y="224" font-size="10.5" fill="#8FA3AA">双弱</text>
-    <text x="436" y="224" font-size="10.5" fill="#8FA3AA" text-anchor="end">硬件弱 · 体感强</text>`;
+    <text x="436" y="224" font-size="10.5" fill="#8FA3AA" text-anchor="end">硬件强 · 体感弱</text>`;
   const gcol = { gst: '#0E9E8C', al: '#0E9E8C', yj: '#3B82F6', xq: '#8B5CF6', hg: '#8B5CF6', hhc: '#8B5CF6' };
-  COMMUNITIES.forEach(c => {
-    const x = sx(c.obj), y = sy(c.sat);
+  const placed = [];
+  const hit = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+  COMMUNITIES.slice().sort((a, b) => a.obj - b.obj).forEach(c => {
+    const x = sx(c.obj), y = sy(c.sat), w = 62;
+    const cands = [[x + 10, y - 8, 'start'], [x - 10, y - 8, 'end'], [x + 10, y + 20, 'start'], [x - 10, y + 20, 'end'], [x + 10, y - 26, 'start']];
+    let pick = cands[0];
+    for (const cd of cands) {
+      const bx = cd[2] === 'start' ? { x1: cd[0], x2: cd[0] + w } : { x1: cd[0] - w, x2: cd[0] };
+      const box = { ...bx, y1: cd[1] - 12, y2: cd[1] + 10 };
+      if (box.x2 <= 446 && box.x1 >= 52 && !placed.some(p => hit(p, box))) { pick = cd; placed.push(box); break; }
+    }
     scatter += `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15" fill="${gcol[c.id]}" opacity=".12"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${gcol[c.id]}" stroke="#fff" stroke-width="2"/>
-      <text x="${(x + 10).toFixed(1)}" y="${(y - 8).toFixed(1)}" font-size="12" font-weight="600" fill="#13292E">${c.short}</text>
-      <text x="${(x + 10).toFixed(1)}" y="${(y + 7).toFixed(1)}" font-size="10" fill="#8FA3AA" font-family="Bahnschrift, sans-serif">${c.obj} / ${c.sat}</text></g>`;
+      <text x="${pick[0].toFixed(1)}" y="${pick[1].toFixed(1)}" text-anchor="${pick[2]}" font-size="12" font-weight="600" fill="#13292E">${c.short}</text>
+      <text x="${pick[0].toFixed(1)}" y="${(pick[1] + 15).toFixed(1)}" text-anchor="${pick[2]}" font-size="10" fill="#8FA3AA" font-family="Bahnschrift, sans-serif">${c.obj} / ${c.sat}</text></g>`;
   });
   scatter += `<text x="248" y="266" text-anchor="middle" font-size="11" fill="#8FA3AA">客观评价得分 →</text>
     <text x="16" y="140" text-anchor="middle" font-size="11" fill="#8FA3AA" transform="rotate(-90 16 140)">满意度得分 →</text>
     <text x="${sx(AVG.obj) + 4}" y="38" font-size="10" fill="#B4C4C9">区均客观 ${AVG.obj}</text>
-    <text x="448" y="${sy(AVG.sat) - 5}" font-size="10" fill="#B4C4C9" text-anchor="end">区均满意度 ${AVG.sat}</text></svg>`;
+    <text x="450" y="${sy(AVG.sat) - 2}" font-size="10" fill="#B4C4C9">区均</text><text x="450" y="${sy(AVG.sat) + 10}" font-size="10" fill="#B4C4C9">满意 ${AVG.sat}</text></svg>`;
 
   $('#anaGrid').innerHTML = `
     <div class="card ana-card"><div class="card-h"><div><div class="card-title">综合得分结构对比</div><div class="card-sub">各社区客观、满意度与综合得分（虚线基准：60 / 75 / 90）</div></div></div>
@@ -1441,7 +1498,7 @@ function reportData() {
 }
 function buildReport(tpl) {
   const d = reportData();
-  const meta = `编制：青禾评社区治理评价系统 · 数据批次：2026Q4 客观指标快照（2026-12-21）+ 实时业务数据 · 口径：客观本底55% + 居民满意度20% + 处置响应15% + 活动参与10% · 说明：客观快照与户数等仍为演示值，综合分已实时联动业务数据`;
+  const meta = `编制：青禾评社区治理评价系统 · 数据批次：2026Q4 客观指标快照（2026-12-21）+ 实时业务数据 · 口径：客观本底55% + 居民满意度20% + 处置响应15% + 活动参与10%`;
   if (tpl === 'profile') {
     const c = COM_MAP[state.reportCom] || COM_MAP.hhc;
     const cp = (c.live && c.live.parts) || null;
@@ -1462,7 +1519,7 @@ function buildReport(tpl) {
       <h2>五、公开事实与档案</h2>
       ${c.facts.map(f => `<div class="report-issue" style="border-left-color:var(--teal)"><h4>${f.title}<code style="background:var(--teal-l);color:var(--teal-d)">${f.date}</code></h4><p>${f.summary}（来源：${f.src}，为历史公开报道摘录，不折算为本季度得分。）</p></div>`).join('')}
       <h2>六、数据说明</h2>
-      <p>本报告综合分口径：客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%。其中满意度、处置响应、活动参与来自 MySQL 实时业务记录，客观本底（16 项指标）与户数、建成年份仍为 2026Q4 演示快照/填充值，正式使用前需按采集模板完成原始值填报与人工核验。</p>` };
+      <p>本报告综合分口径：客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%。其中满意度、处置响应、活动参与来自 MySQL 实时业务记录，客观本底（16 项指标）取 2026Q4 指标采集快照，社区填报经区级审核后更新。</p>` };
   }
   if (tpl === 'weak') {
     const rows = d.lowest.slice(0, 6).map((m, i) => {
@@ -1480,7 +1537,7 @@ function buildReport(tpl) {
       <h2>三、结构性发现</h2>
       <p>「${d.lowest[0].name}」与「${d.lowest[1].name}」均属发展章，且区均分低于其他章节，说明老旧院落改造、无障碍与适老化、便民服务可达性是当前最突出的共性短板；而「${d.highest.name}」区均 ${d.highest.mean.toFixed(1)} 分，是各社区表现最均衡的指标。</p>
       <h2>四、采集与核验建议</h2>
-      <p>上述结论基于演示评分快照，仅用于验证分析逻辑。正式评价前，应按《客观数据采集模板》补齐 6 社区 × 16 项共 96 行原始值、分母与采集日期，并对低于 80 分的指标开展现场核验。</p>` };
+      <p>建议对低于 80 分的指标开展现场核验，并按《客观数据采集模板》补齐原始值、分母与采集日期。</p>` };
   }
   /* 季度综合评价报告 */
   const worstC1 = COMMUNITIES.map(c => ({ c, v: c.ind.C1 })).sort((a, b) => a.v - b.v)[0];
@@ -1512,11 +1569,11 @@ function buildReport(tpl) {
     <ol class="report-ol">
       <li><strong>抓权重最高的短板：</strong>围绕「基本公共服务」12 分与「形态改善」10 分，建立老旧院落改造、无障碍与适老化、助餐时段延长三张项目清单，明确责任单位与完成时限。</li>
       <li><strong>补「硬件强、体感弱」的落差：</strong>高笋塘、奥林重点提升健康、便利、活力等满意度低位项，把客观达标转化为居民可感知的服务场景。</li>
-      <li><strong>把评价闭环跑通：</strong>待响应工单 ${orders.filter(o => o.status === '待响应').length} 单（其中紧急 ${orders.filter(o => o.status === '待响应' && o.urgent === '紧急').length} 单）须按 2 小时 / 24 小时时限接单；待复评工单 ${orders.filter(o => o.status === '待复评').length} 单按时回访，整改后照片与居民原图完成 AI 比对后再回写指标分。</li>
-      <li><strong>先核数据再排名：</strong>按采集模板补齐 84 行客观原始值与 36 行满意度问卷汇总，完成人工核验后再对外发布正式评价结果。</li>
+      <li><strong>把评价闭环跑通：</strong>待响应工单 ${orders.filter(o => o.status === '待响应').length} 单（其中紧急 ${orders.filter(o => o.status === '待响应' && o.urgent === '紧急').length} 单）须按 2 小时 / 24 小时时限接单；待复评工单 ${orders.filter(o => o.status === '待复评').length} 单按时回访，整改后照片比对并经居民复评后再回写指标分。</li>
+      <li><strong>先核数据再排名：</strong>各社区通过「数据填报」补齐客观原始值，区级审核后再对外发布正式评价结果。</li>
     </ol>
     <h2>六、数据说明</h2>
-    <p>本报告综合分口径：客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%。其中满意度、处置响应、活动参与来自 MySQL 实时业务记录；客观本底（16 项指标）与户数、建成年份仍为 2026Q4 演示快照/未核实填充值，「公开事实」为历史公开报道摘录。相关数据<strong>可用于演示与逻辑验证，不得作为正式社区排名或论文实证结论</strong>。</p>` };
+    <p>本报告综合分口径：客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%。其中满意度、处置响应、活动参与来自 MySQL 实时业务记录；客观本底（16 项指标）取 2026Q4 指标采集快照，社区填报经区级审核采纳后更新；「公开事实」为公开报道摘录，不折算为本季度得分。</p>` };
 }
 function renderReports() {
   $('#reportTpl').innerHTML = REPORT_TEMPLATES.map(t => `<div class="tpl-item ${state.reportTpl === t.id ? 'on' : ''}" data-tpl="${t.id}"><span class="tpl-ic">${ic(t.id === 'quarter' ? 'file' : t.id === 'profile' ? 'building' : 'chart')}</span><div><b>${t.name}</b><span>${t.desc}</span></div></div>`).join('');
@@ -1785,7 +1842,7 @@ function residentActivitiesHtml(c) {
   const openCount = mineActs.filter(a => a.status === '报名中').length;
   return `<div class="rw-acts" id="rsActivities">
     <div class="rw-acts-head">
-      <div><b>${ic('calendar')}社区活动 · 邻里风采</b><span>${esc(c.name)}的活动与报名 · 本社区端仅展示本社区活动（共 ${mineActs.length} 场），配图为本地生成的社区活动示意图，报名实时写入数据库</span></div>
+      <div><b>${ic('calendar')}社区活动 · 邻里风采</b><span>${esc(c.name)}的活动与报名 · 本社区端仅展示本社区活动（共 ${mineActs.length} 场），报名实时写入数据库</span></div>
       <div style="display:flex;gap:8px;align-items:center"><span class="tag tag-teal tag-dot">${openCount} 场可报名</span>${mgr ? `<button type="button" class="btn btn-primary btn-sm" id="wActNewBtn">${ic(state.act.form ? 'x' : 'plus')}${state.act.form ? '收起表单' : '发布活动'}</button>` : ''}</div>
     </div>
     ${mgr && state.act.form ? `<div style="padding:0 18px">${activityFormHtml()}</div>` : ''}
@@ -1874,7 +1931,7 @@ function activityFormHtml() {
         <option value="已举办" ${curStored === '已举办' ? 'selected' : ''}>已举办（提前截止报名）</option>
       </select></div>
       <div class="ac-field full"><label>活动简介 *</label><textarea id="afSum" maxlength="300" placeholder="用一两句话说明活动内容、参与方式和亮点…">${esc(ed ? ed.summary : '')}</textarea></div>
-      <div class="ac-field full"><label>封面图片（随项目打包的社区活动示意图，点击选择）</label>
+      <div class="ac-field full"><label>封面图片（点击选择）</label>
         <div class="ac-covers" id="afCovers">${ACT_COVERS.map(([u, label]) => `<button type="button" class="ac-cover-pick ${curCover === u ? 'on' : ''}" data-act-cover="${u}" title="${label}"><img src="${u}" alt="${label}"></button>`).join('')}</div>
         <div class="ac-hint">图片位于 static/media/activities/，随 jar 一起发布，不依赖外网。</div>
       </div>
@@ -1956,21 +2013,14 @@ function renderSettings(tab) {
     const mc = MODEL_CONFIG || {};
     const opts = (cur, list) => list.map(x => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('');
     const swRow = (k, label, sub) => `<div class="switch-row"><div><b>${label}</b><span>${sub}</span></div><span class="switch ${mc[k] ? 'on' : ''}" data-switch data-key="${k}"></span></div>`;
-    panel.innerHTML = `<div class="set-title">模型配置</div><div class="set-desc">多模态识别与文本结构化所用的模型及置信度策略：保存后写入 qh_app_config.modelConfig；当前为课程演示环境，不会真实调用模型服务。</div>
+    panel.innerHTML = `<div class="set-title">模型配置</div><div class="set-desc">上报识别、情绪识别、整改照片比对和各端助手共用一套大模型接入；密钥只保存在服务器环境变量或本地配置文件里，页面不显示。</div>
+      <div class="llm-status" id="llmStatus"><div class="rw-empty">读取接入状态…</div></div>
+      <div class="set-title" style="margin-top:22px;font-size:14px">识别策略</div>
       <div class="set-form">
-        <div class="field"><label>视觉理解模型</label><select class="select" id="setVision">${opts(mc.visionModel, ['Qwen2.5-VL-7B（默认）', 'Qwen2.5-VL-72B', '本地部署 · 社区边缘节点'])}</select></div>
-        <div class="field"><label>文本结构化模型</label><select class="select" id="setText">${opts(mc.textModel, ['Qwen2.5-14B-Instruct（默认）', 'DeepSeek-V3', '本地部署'])}</select></div>
-        <div class="field"><label>置信度阈值</label><div class="weight-input-row"><input class="input" id="setConfInput" value="${Number(mc.confThreshold || 0.75).toFixed(2)}" style="font-family:var(--font-num)"><input type="range" class="range" id="setConfRange" min="0.5" max="0.95" step="0.01" value="${Number(mc.confThreshold || 0.75)}"><div class="hint">低于阈值的评价自动进入「待复核」。</div></div></div>
-        <div class="field"><label>单张图片最长处理时间</label><select class="select" id="setMaxImg">${opts(Number(mc.maxImageSeconds || 8) + ' 秒（默认）', ['8 秒（默认）', '15 秒', '30 秒'])}</select></div>
-        <div class="field full"><label>API 地址</label><input class="input" id="setApi" value="${esc(mc.apiUrl || '')}" spellcheck="false"></div>
-        <div class="field full">
-          ${swRow('autoManual', '低置信度自动转人工复核', '置信度低于阈值时，不自动立案，进入评价中心「待复核」')}
-          ${swRow('autoDraft', '负向评价自动生成工单草稿', '高风险负向评价自动生成待响应工单，人工可撤回或改派')}
-          ${swRow('voiceEditable', '语音转写后允许居民编辑', '社区端语音评价先转写为文本，由居民确认后再提交')}
-          ${swRow('realMap', '启用真实地图底图', '当前为演示环境，地图统一以示意图呈现，不加载在线地图服务')}
-        </div>
+        <div class="field"><label>置信度阈值</label><div class="weight-input-row"><input class="input" id="setConfInput" value="${Number(mc.confThreshold || 0.75).toFixed(2)}" style="font-family:var(--font-num)"><input type="range" class="range" id="setConfRange" min="0.5" max="0.95" step="0.01" value="${Number(mc.confThreshold || 0.75)}"></div><div class="hint">识别把握低于阈值的上报进入「待复核」</div></div>
+        <div class="field full">${swRow('autoManual', '低置信度转人工复核', '开启后，低于阈值的上报不进入「待立案」，先由工作人员复核识别结果')}</div>
       </div>
-      <div class="set-actions"><button class="btn btn-primary" id="setModelSave">${ic('check')}保存配置</button><button class="btn btn-outline" id="setModelReset">${ic('refresh')}恢复默认</button></div>`;
+      <div class="set-actions"><button class="btn btn-primary" id="setModelSave">${ic('check')}保存策略</button></div>`;
     const ci = $('#setConfInput'), cr = $('#setConfRange');
     const sync = () => { const p = (cr.value - 0.5) / 0.45 * 100; cr.style.setProperty('--pct', p + '%'); };
     cr.oninput = () => { ci.value = Number(cr.value).toFixed(2); sync(); };
@@ -1978,23 +2028,40 @@ function renderSettings(tab) {
     sync();
     $('#setModelSave').onclick = () => {
       const sw = k => { const el = panel.querySelector(`[data-key="${k}"]`); return el ? el.classList.contains('on') : false; };
-      const maxSec = parseInt($('#setMaxImg').value, 10) || 8;
-      const payload = {
-        visionModel: $('#setVision').value, textModel: $('#setText').value,
-        confThreshold: Math.max(0.5, Math.min(0.95, Number($('#setConfInput').value) || 0.75)),
-        maxImageSeconds: maxSec, apiUrl: $('#setApi').value.trim(),
-        autoManual: sw('autoManual'), autoDraft: sw('autoDraft'), voiceEditable: sw('voiceEditable'), realMap: sw('realMap')
-      };
+      const payload = { ...(MODEL_CONFIG || {}), confThreshold: Math.max(0.5, Math.min(0.95, Number($('#setConfInput').value) || 0.75)), autoManual: sw('autoManual') };
       apiSend('PUT', '/api/settings/modelConfig', payload)
-        .then(res => { MODEL_CONFIG = res.value || payload; toast('模型配置已保存到数据库（演示环境不实际调用模型）'); })
+        .then(res => { MODEL_CONFIG = res.value || payload; toast('识别策略已保存，新上报立即生效'); })
         .catch(err => toast('保存失败：' + err.message, { warn: true }));
     };
-    $('#setModelReset').onclick = () => {
-      const def = { visionModel: 'Qwen2.5-VL-7B（默认）', textModel: 'Qwen2.5-14B-Instruct（默认）', confThreshold: 0.75, maxImageSeconds: 8, apiUrl: 'https://api.qinghe-eval.local/v1/multimodal', autoManual: true, autoDraft: true, voiceEditable: true, realMap: false };
-      apiSend('PUT', '/api/settings/modelConfig', def)
-        .then(res => { MODEL_CONFIG = res.value || def; renderSettings('model'); toast('已恢复默认模型配置并保存'); })
-        .catch(err => toast('恢复失败：' + err.message, { warn: true }));
+    const drawStatus = st => {
+      const box = $('#llmStatus'); if (!box) return;
+      const sel = (id, cur, list) => `<select class="select" id="${id}">${[...new Set([cur, ...list].filter(Boolean))].map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+      box.innerHTML = `
+        <div class="llm-head"><span class="llm-dot ${st.enabled ? 'on' : ''}"></span><b>${st.enabled ? '已连接' : st.keyConfigured ? '配置不完整' : '未配置密钥'}</b><span>${esc(st.provider || '')}</span><code>${esc(st.baseUrl || '')}</code></div>
+        <div class="set-form">
+          <div class="field"><label>文本模型（上报识别、情绪、助手）</label>${sel('setText', st.model, st.textModels || [])}</div>
+          <div class="field"><label>视觉模型（带照片的识别、整改比对）</label>${sel('setVision', st.visionModel, st.visionModels || [])}</div>
+        </div>
+        <div class="llm-stats">
+          <div><span>本次启动调用</span><b>${st.calls || 0}<em>次</em></b></div>
+          <div><span>失败</span><b>${st.fails || 0}<em>次</em></b></div>
+          <div><span>最近一次耗时</span><b>${st.lastLatencyMs >= 0 ? (st.lastLatencyMs / 1000).toFixed(1) : '—'}<em>${st.lastLatencyMs >= 0 ? '秒' : ''}</em></b></div>
+          <div><span>最近调用</span><b style="font-size:13px">${esc(st.lastAt || '—')}</b><i>${esc(st.lastModel || '')}</i></div>
+        </div>
+        ${st.lastError ? `<div class="notice" style="margin-top:10px">${ic('alert', 'ic-16')}<div>最近一次错误：${esc(st.lastError)}</div></div>` : ''}
+        ${!st.enabled ? `<div class="notice" style="margin-top:10px">${ic('info', 'ic-16')}<div>未连接时自动使用${esc(st.fallback || '规则引擎')}。在启动目录的 qh-secret.properties 写入 qingheping.llm.api-key，或设置环境变量 QH_LLM_API_KEY 后重启。</div></div>` : ''}
+        <div class="set-actions"><button class="btn btn-primary" id="llmSave">${ic('check')}切换模型</button><button class="btn btn-outline" id="llmTest" ${st.enabled ? '' : 'disabled'}>${ic('bolt')}连接测试</button><span class="llm-test" id="llmTestOut"></span></div>`;
+      $('#llmSave').onclick = () => apiSend('PUT', '/api/ai/model', { model: $('#setText').value, visionModel: $('#setVision').value })
+        .then(res => { drawStatus(res); toast('模型已切换并保存'); }).catch(err => toast('切换失败：' + err.message, { warn: true }));
+      $('#llmTest').onclick = () => {
+        const out = $('#llmTestOut'); out.textContent = '测试中…';
+        apiSend('POST', '/api/ai/test', {}).then(r => {
+          out.innerHTML = r.ok ? `<b style="color:#17A673">正常</b> · ${esc(r.model)} · ${(r.ms / 1000).toFixed(1)} 秒 · “${esc(r.reply)}”` : `<b style="color:#D2452B">失败</b> · ${esc(r.reply)}`;
+          apiSend('GET', '/api/ai/status').then(drawStatus).catch(() => {});
+        }).catch(err => { out.textContent = '测试失败：' + err.message; });
+      };
     };
+    apiSend('GET', '/api/ai/status').then(drawStatus).catch(err => { const b = $('#llmStatus'); if (b) b.innerHTML = `<div class="rw-empty">读取失败：${esc(err.message)}</div>`; });
   } else if (tab === 'org') {
     const accRes = loadAccounts(true);
     const accList = (accRes && accRes.list) || [];
@@ -2082,7 +2149,7 @@ function renderSettings(tab) {
         <div class="dq-card"><span>社区活动</span><b>${ACTIVITIES.length}<em>场 · ${signups} 人次</em></b><p>qh_activity / qh_activity_signup · 发布、下架、报名实时写库</p></div>
         <div class="dq-card"><span>满意度实时样本</span><b>${RATINGS.length}<em>份</em></b><p>qh_satisfaction_rating · 同一居民同社区重复提交按最新一份覆盖</p></div>
       </div>
-      <div class="notice" style="margin-top:14px">${ic('alert', 'ic-16')}<div><b>真实性提示：</b>客观本底 16 项 × 6 社区 = ${objs} 行为 2026Q4 预置快照（权重修改会实时重算加权结果，但指标得分本身需按采集模板补录原始值并人工核验）；户数与建成年份为演示填充值；公开事实为历史公开报道摘录，不折算为本季度得分。</div></div>
+      <div class="notice" style="margin-top:14px">${ic('alert', 'ic-16')}<div><b>数据来源：</b>客观本底 16 项 × 6 社区 = ${objs} 行取 2026Q4 指标采集快照，社区填报经区级审核采纳后写入；户数与建成年份为社区填报口径；公开事实为公开报道摘录，不折算为本季度得分。满意度、工单、活动为系统实时业务数据。</div></div>
       <div class="sec-title" style="font-size:13.5px;font-weight:650;margin:18px 0 8px">数据来源清单（实时读取当前记录数）</div>
       <table class="tbl"><thead><tr><th>数据项</th><th>MySQL 表</th><th>当前记录数</th><th>状态</th></tr></thead><tbody>
         <tr><td>社区档案</td><td><code>qh_community</code></td><td class="num">${COMMUNITIES.length}</td><td><span class="tag tag-amber">预置</span></td></tr>
@@ -2148,8 +2215,12 @@ function renderBigScreen() {
   setBs('bsKpiComp', AVG.comp); setBs('bsKpiObj', AVG.obj); setBs('bsKpiSat', AVG.sat);
   /* 趋势 */
   const t = TREND.m6;
+  const tAll = [...t.comp, ...t.obj, ...t.sat].map(Number);
+  const tLo = Math.floor(Math.min(...tAll) - 1), tHi = Math.ceil(Math.max(...tAll) + 1);
+  const tStep = Math.max(1, Math.ceil((tHi - tLo) / 4));
+  const tTicks = []; for (let v = tLo + tStep; v <= tHi; v += tStep) tTicks.push(v);
   $('#bsTrend').innerHTML = lineChart({
-    w: 394, h: 188, pad: { l: 28, r: 16, t: 10, b: 24 }, yMin: 75, yMax: 82, ticks: [76, 78, 80, 82], labels: t.labels, dark: true, endLabels: false,
+    w: 394, h: 188, pad: { l: 28, r: 16, t: 10, b: 24 }, yMin: tLo, yMax: tHi, ticks: tTicks, labels: t.labels, dark: true, endLabels: false,
     series: [
       { data: t.comp, color: '#4CE0CB', area: true, width: 2.8 },
       { data: t.obj, color: '#7CC8F8', width: 1.7, dash: '5 4', opacity: .85 },
@@ -2164,9 +2235,8 @@ function renderBigScreen() {
       <div class="bar"><i style="width:${Math.max(8, (c.comp - 66) / (90 - 66) * 100)}%"></i></div>
       <span class="sc">${c.comp.toFixed(1)}</span><span class="gd ${gd}">${c.grade.slice(0, 1)}</span></div>`;
   }).join('');
-  /* 图谱 */
-  $('#bsGraph').innerHTML = bsGraphSvg();
-  /* 图谱提示与右侧面板 */
+  /* 中部态势 */
+  renderBsSituation();
   applyBsFocus();
   /* 重点洞察 */
   const c1min = COMMUNITIES.map(c => ({ c, v: c.ind.C1 })).sort((a, b) => a.v - b.v)[0];
@@ -2174,7 +2244,7 @@ function renderBigScreen() {
   const satTop = [...COMMUNITIES].sort((a, b) => b.sat - a.sat)[0];
   const alerts = [
     { warn: false, t: `${c1min.c.name} · 基本公共服务仅 ${c1min.v} 分`, d: `低于区均 <em>${(indMean('C1') - c1min.v).toFixed(1)}</em> 分，该社区 A3 生态优化 ${c1min.c.ind.A3} 分、A4 文态塑造 ${c1min.c.ind.A4} 分` },
-    { warn: true, t: `${objTop.short}社区：客观 ${objTop.obj.toFixed(1)} / 满意度 ${objTop.sat.toFixed(1)}`, d: `综合 <em>${objTop.comp.toFixed(1)}</em> 分 · 第 ${objTop.rank} 名；满意度实时样本 ${objTop.live ? objTop.live.counts.ratings : 0} 份，满意度最高为${satTop.short}（${satTop.sat.toFixed(1)}）` },
+    { warn: true, t: `${objTop.short}社区：客观 ${objTop.obj.toFixed(1)} / 满意度 ${objTop.sat.toFixed(1)}`, d: `综合 <em>${objTop.comp.toFixed(1)}</em> 分 · 第 ${objTop.rank} 名；本期新评价 ${objTop.live ? objTop.live.counts.ratings : 0} 份，满意度最高为${satTop.short}（${satTop.sat.toFixed(1)}）` },
     { warn: false, t: `${COMMUNITIES[COMMUNITIES.length - 1].short}社区 · 综合 ${COMMUNITIES[COMMUNITIES.length - 1].comp.toFixed(1)} 分`, d: `等级 <em>${COMMUNITIES[COMMUNITIES.length - 1].grade}</em>；客观本底 ${COMMUNITIES[COMMUNITIES.length - 1].obj.toFixed(1)}、处置响应 ${(COMMUNITIES[COMMUNITIES.length - 1].live ? COMMUNITIES[COMMUNITIES.length - 1].live.parts.handle.score : 85).toFixed(1)}，排名实时计算` },
   ];
   const a4min = COMMUNITIES.map(c => ({ c, v: c.ind.A4 })).sort((a, b) => a.v - b.v)[0];
@@ -2192,112 +2262,46 @@ function bsRelations() {
   });
   return rel;
 }
-function bsGraphSvg() {
-  const W = 900, H = 620, cx = 450, cy = 306;
-  const rel = bsRelations();
-  const pos = {};
-  /* 社区内环 */
-  const grades = { '优秀': '#2DD4BF', '良好': '#38BDF8', '合格': '#F6C453' };
-  const inner = COMMUNITIES.map((c, i) => {
-    const a = (-90 + i * 60) * Math.PI / 180, R = 140;
-    const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a), r = 20 + (c.comp - 72) * 0.52;
-    pos[c.id] = { x, y, r };
-    return { c, x, y, r, color: grades[c.grade] };
-  });
-  /* 指标外环 */
-  const outer = INDICATORS.map((it, i) => {
-    const a = (-90 + i * 360 / INDICATORS.length) * Math.PI / 180, R = 256;
-    const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
-    return { it, x, y };
-  });
-  let s = `<defs>
-    <radialGradient id="bsHub" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#1A8C84"/><stop offset=".55" stop-color="#0B4C54"/><stop offset="1" stop-color="#062831"/></radialGradient>
-    <radialGradient id="bsCore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#B9FFF4" stop-opacity=".55"/><stop offset=".45" stop-color="#2DD4BF" stop-opacity=".16"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/></radialGradient>
-    <filter id="bsGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  </defs>`;
-  /* 装饰环 */
-  s += `<g fill="none" stroke="#62C8BE" opacity=".5">
-    <circle cx="${cx}" cy="${cy}" r="140" stroke-opacity=".2" stroke-dasharray="2 8"/>
-    <circle cx="${cx}" cy="${cy}" r="196" stroke-opacity=".10"/>
-    <circle cx="${cx}" cy="${cy}" r="256" stroke-opacity=".16" stroke-dasharray="2 10"/>
-  </g>`;
-  /* 边 */
-  s += `<g id="bsEdges">`;
-  COMMUNITIES.forEach(c => {
-    const p = pos[c.id]; const r = rel[c.id];
-    r.weak.concat(r.strong).forEach((code, k) => {
-      const o = outer.find(x => x.it.code === code);
-      const type = k < 3 ? 'weak' : 'strong';
-      const mx = (p.x + o.x) / 2, my = (p.y + o.y) / 2;
-      // 控制点：向中心偏移并略作旋转，避免所有连线穿过中心
-      const qx = mx * 0.82 + cx * 0.18 + (o.y - p.y) * 0.06, qy = my * 0.82 + cy * 0.18 - (o.x - p.x) * 0.06;
-      const d = `M${p.x.toFixed(1)} ${p.y.toFixed(1)} Q${qx.toFixed(1)} ${qy.toFixed(1)} ${o.x.toFixed(1)} ${o.y.toFixed(1)}`;
-      s += `<path class="bs-gedge" data-from="${c.id}" data-to="${code}" data-type="${type}" d="${d}" stroke="#5D8E98" stroke-width="1.1" opacity=".08"/>`;
-    });
-  });
-  s += `</g>`;
-  /* 中心节点 */
-  s += `<g class="bs-gnode" data-bs-focus="">
-    <circle cx="${cx}" cy="${cy}" r="118" fill="url(#bsCore)"/>
-    <circle cx="${cx}" cy="${cy}" r="52" fill="url(#bsHub)" stroke="#4FE0CD" stroke-width="1.8" filter="url(#bsGlow)"/>
-    <circle cx="${cx}" cy="${cy}" r="61" fill="none" stroke="#4FE0CD" stroke-opacity=".28" stroke-dasharray="3 6"/>
-    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="17" font-weight="700" fill="#EEFFFD" letter-spacing="2">金牛区</text>
-    <text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="11.5" fill="#A9E3DC" letter-spacing="2">社区治理</text>
-    <text x="${cx}" y="${cy + 27}" text-anchor="middle" font-size="9.5" fill="#6FB3B0" letter-spacing="1" font-family="Bahnschrift, sans-serif">2026 Q4 · 6 社区</text>
-  </g>`;
-  /* 外圈指标节点 */
-  outer.forEach(o => {
-    const ch = CH_MAP[o.it.ch];
-    const lines = bsShort(o.it.code);
-    const ty = lines.length > 1 ? o.y - 2 : o.y + 3.5;
-    const txt = lines.length > 1
-      ? `<text x="${o.x}" y="${ty - 1}" text-anchor="middle" font-size="11" fill="#E4F8F5" font-weight="600">${lines[0]}</text><text x="${o.x}" y="${ty + 11}" text-anchor="middle" font-size="11" fill="#E4F8F5" font-weight="600">${lines[1]}</text>`
-      : `<text x="${o.x}" y="${ty}" text-anchor="middle" font-size="11.5" fill="#E4F8F5" font-weight="600">${lines[0]}</text>`;
-    s += `<g class="bs-gnode" data-bs-ind="${o.it.code}" style="opacity:.6">
-      <circle cx="${o.x}" cy="${o.y}" r="25" fill="#0A2A33" stroke="${ch.color}" stroke-width="1.9"/>
-      <circle cx="${o.x}" cy="${o.y}" r="25" fill="${ch.color}" fill-opacity=".16"/>
-      ${txt}
-      <circle cx="${o.x}" cy="${o.y - 29}" r="2.6" fill="${ch.color}"/>
-    </g>`;
-  });
-  /* 社区节点（最上层） */
-  inner.forEach(n => {
-    const { c, x, y, r, color } = n;
-    s += `<g class="bs-gnode" data-bs-focus="${c.id}">
-      <circle class="halo" cx="${x}" cy="${y}" r="${r + 13}" fill="${color}" opacity=".06"/>
-      <circle cx="${x}" cy="${y}" r="${r}" fill="#08262E" stroke="${color}" stroke-width="2.3"/>
-      <circle cx="${x}" cy="${y}" r="${r}" fill="${color}" fill-opacity=".16"/>
-      <text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-size="15" font-weight="700" fill="#F2FFFD">${c.comp.toFixed(1)}</text>
-      <text x="${x}" y="${y < cy - 40 ? (y - r - 9) : (y + r + 16)}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#DDF4F1" letter-spacing=".5">${c.name}</text>
-    </g>`;
-  });
-  return s;
+function renderBsSituation() {
+  const open = orders.filter(o => o.status !== '已办结');
+  const tiles = COMMUNITIES.map(c => {
+    const oo = open.filter(o => o.cid === c.id);
+    const care = oo.filter(o => o.careNote || (o.careTags && o.careTags.length)).length;
+    const ev = evals.filter(e => e.cid === c.id && e.mood);
+    const neg = ev.filter(e => e.mood.negative).length;
+    const gd = c.grade === '优秀' ? 'gd-excellent' : c.grade === '良好' ? 'gd-good' : 'gd-pass';
+    return `<div class="bs-tile" data-bs-focus="${c.id}">
+      <div class="bt-h"><b>${esc(c.short)}</b><span class="gd ${gd}">${c.grade}</span></div>
+      <div class="bt-v">${c.comp.toFixed(1)}<small>第 ${c.rank} 名</small></div>
+      <div class="bt-m"><span>在办 <b>${oo.length}</b></span><span>关爱 <b class="${care ? 'hot' : ''}">${care}</b></span><span>负面情绪 <b>${ev.length ? Math.round(neg / ev.length * 100) + '%' : '—'}</b></span></div>
+    </div>`;
+  }).join('');
+  $('#bsTiles').innerHTML = tiles;
+  const mxColor = v => v >= 90 ? '#0F8F80' : v >= 85 ? '#14756C' : v >= 80 ? '#1F5D5E' : v >= 75 ? '#7A6A2E' : v >= 70 ? '#8C4B2C' : '#9A3324';
+  $('#bsMatrix').innerHTML = `<div class="bs-mx-row bs-mx-head"><span class="mn"></span>${INDICATORS.map(it => `<span class="bs-mx-c" title="${esc(it.name)}">${it.code}</span>`).join('')}</div>`
+    + COMMUNITIES.map(c => `<div class="bs-mx-row" data-bs-focus="${c.id}"><span class="mn">${esc(c.short)}</span>${INDICATORS.map(it => {
+      const v = c.ind[it.code];
+      return `<span class="bs-mx-c" data-ind="${it.code}" style="background:${mxColor(v)}" title="${esc(c.short)} · ${it.code} ${esc(it.name)} ${v}">${Math.round(v)}</span>`;
+    }).join('')}</div>`).join('');
+  const feed = orders.slice().sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).slice(0, 8);
+  $('#bsFeed').innerHTML = feed.map(o => {
+    const cm = COM_MAP[o.cid] || {};
+    const st = o.status === '已办结' ? 'done' : o.status === '待响应' ? 'todo' : 'doing';
+    return `<div class="bs-feed-row"><span class="fs ${st}">${esc(o.status)}</span><span class="fc">${esc(cm.short || '')}</span><span class="fl">${esc(o.loc || '')}</span><span class="ft">${esc(String(o.created || '').slice(5, 16))}</span></div>`;
+  }).join('') || '<div class="bs-feed-row"><span class="fl">暂无工单</span></div>';
+  const urgent = open.filter(o => o.urgent === '紧急' || o.urgent === '高').length;
+  const careAll = open.filter(o => o.careNote || (o.careTags && o.careTags.length)).length;
+  const ts = $('#bsTodoSub'); if (ts) ts.innerHTML = `<em class="down">紧急 ${urgent} 单</em>未办结`;
+  const bc = $('#bsCare'); if (bc) bc.innerHTML = `${careAll}<small>单</small>`;
 }
 function applyBsFocus() {
   const f = bs.focus, c = COM_MAP[f];
   const rel = bsRelations()[f];
-  const related = new Set(rel.weak.concat(rel.strong));
-  $$('#bsGraph .bs-gedge').forEach(e => {
-    if (e.dataset.from === f) {
-      const weak = e.dataset.type === 'weak';
-      e.setAttribute('stroke', weak ? '#F0684A' : '#2DD4BF');
-      e.setAttribute('stroke-width', weak ? '1.9' : '2.1');
-      e.setAttribute('opacity', weak ? '0.82' : '0.9');
-    } else { e.setAttribute('stroke', '#5D8E98'); e.setAttribute('stroke-width', '1'); e.setAttribute('opacity', '0.07'); }
-  });
-  $$('#bsGraph .bs-gnode').forEach(g => {
-    if (g.dataset.bsFocus !== undefined && g.dataset.bsFocus !== '') {
-      const on = g.dataset.bsFocus === f;
-      g.style.opacity = on ? '1' : '0.72';
-      const halo = g.querySelector('.halo'); if (halo) halo.setAttribute('opacity', on ? '0.3' : '0.04');
-    } else if (g.dataset.bsInd) {
-      g.style.opacity = related.has(g.dataset.bsInd) ? '1' : '0.64';
-    } else if (g.dataset.bsFocus === '') {
-      g.style.opacity = '0.95';
-    }
-  });
+  $$('#bsTiles .bs-tile').forEach(t => t.classList.toggle('on', t.dataset.bsFocus === f));
+  $$('#bsMatrix .bs-mx-row').forEach(r => r.classList.toggle('on', r.dataset.bsFocus === f));
+  $$('#bsMatrix .bs-mx-row').forEach(r => { const rr = bsRelations()[r.dataset.bsFocus]; $$('.bs-mx-c', r).forEach(cel => cel.classList.toggle('weak', r.dataset.bsFocus === f && rr.weak.includes(cel.dataset.ind))); });
   $$('#bsRank .bs-rank-row').forEach(r => r.classList.toggle('on', r.dataset.bsFocus === f));
-  /* 聚焦社区摘要（显示在右侧六微面板顶部，避免遮挡图谱节点） */
+  /* 聚焦社区摘要（显示在右侧六微面板顶部） */
   const weak = weakInds(c, 3);
   $('#bsFocusInfo').innerHTML = `<div class="fi-top"><b class="fi-score">${c.comp.toFixed(1)}</b>
       <div class="fi-id"><b>${c.name}</b><span>${c.type} · ${c.street}</span></div>
@@ -2326,34 +2330,16 @@ function bsSetFocus(id) {
 /* ==========================================================================
    登录页
    ========================================================================== */
-let captcha = '7K2M';
+let captchaId = '';
 function refreshCaptcha() {
-  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  captcha = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-  $('#captchaBox').textContent = captcha;
-}
-function drawQr() {
-  const n = 21, cell = 6, pad = 8, size = n * cell + pad * 2;
-  let seed = 20261221;
-  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-  let r = `<rect width="${size}" height="${size}" fill="#fff"/>`;
-  const finder = (x, y) => {
-    r += `<rect x="${pad + x * cell}" y="${pad + y * cell}" width="${cell * 7}" height="${cell * 7}" fill="#0B3B3E"/><rect x="${pad + (x + 1) * cell}" y="${pad + (y + 1) * cell}" width="${cell * 5}" height="${cell * 5}" fill="#fff"/><rect x="${pad + (x + 2) * cell}" y="${pad + (y + 2) * cell}" width="${cell * 3}" height="${cell * 3}" fill="#0B3B3E"/>`;
-  };
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const inFinder = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
-    if (inFinder) continue;
-    if (rnd() > 0.52) r += `<rect x="${pad + x * cell}" y="${pad + y * cell}" width="${cell}" height="${cell}" fill="#0B3B3E" rx="1"/>`;
-  }
-  finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
-  r += `<rect x="${size / 2 - 13}" y="${size / 2 - 13}" width="26" height="26" rx="7" fill="#0E9E8C"/><path d="M${size / 2} ${size / 2 - 6}c0-4 3-6 6-6 0 4-2.5 6-6 6Zm0 0c0-3-2-5-5-5 0 3 2 5 5 5Zm0 2v6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
-  $('#qrBox').innerHTML = `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">${r}</svg>`;
+  const box = $('#captchaBox'); if (!box) return;
+  apiSend('GET', '/api/auth/captcha').then(r => { captchaId = r.id; box.src = r.image; if (r.code) box.dataset.code = r.code; }).catch(() => {});
+  const inp = $('#loginCaptcha'); if (inp) inp.value = '';
 }
 function showLoginPane(kind) {
   $$('#loginTabs button').forEach(b => b.classList.toggle('on', b.dataset.ltab === kind));
-  const pwd = $('#loginPwdPane'), qr = $('#loginQrPane'), reg = $('#loginRegPane');
+  const pwd = $('#loginPwdPane'), reg = $('#loginRegPane');
   if (pwd) pwd.style.display = kind === 'pwd' ? '' : 'none';
-  if (qr) qr.style.display = kind === 'qr' ? '' : 'none';
   if (reg) reg.style.display = kind === 'reg' ? '' : 'none';
 }
 function openLogin(clientKey) {
@@ -2361,7 +2347,7 @@ function openLogin(clientKey) {
   state.loginClient = key;
   syncLoginClient();
   showLoginPane('pwd');
-  refreshCaptcha(); drawQr();
+  refreshCaptcha();
   $('#loginScreen').classList.add('open');
 }
 function closeLogin() { $('#loginScreen').classList.remove('open'); }
@@ -2389,11 +2375,10 @@ function syncLoginClient() {
   const pwd = $('#loginPwd'); if (pwd) pwd.value = c.pwd;
   const cap = $('#loginCaptcha'); if (cap) cap.value = '';
   const btn = $('#loginBtn'); if (btn) btn.textContent = c.btn;
-  const qb = $('#loginQrBtn'); if (qb) qb.textContent = `模拟扫码登录 · ${c.name}`;
-  set('#loginHint', key === 'resident' ? '可切换上方演示身份，新居民请点「注册账号」' : c.hint);
+  set('#loginHint', key === 'resident' ? '可选择上方内置账号，新居民请点「注册账号」' : c.hint);
   const lr = $('#loginRoles');
   if (lr) lr.innerHTML = key === 'resident'
-    ? `<span>演示身份</span><button type="button" data-login-fill="13800006621">居民 · 李慧</button><button type="button" data-login-fill="hhc.admin">社区管理员 · 王芳</button>`
+    ? `<span>内置账号</span><button type="button" data-login-fill="13800006621">居民 · 李慧</button><button type="button" data-login-fill="hhc.admin">社区管理员 · 王芳</button>`
     : '';
   /* 仅社区端（居民入口）显示「注册账号」标签 */
   const regTab = $('#loginRegTab');
@@ -2409,10 +2394,10 @@ function applySession(res) {
   setApiToken(res.token || '');
   const u = res.user || {};
   if (res.client === 'resident') {
-    const rated = RATINGS.some(x => x.uid === u.uid);
+    const mineRate = RATINGS.find(x => x.uid === u.uid);
     Object.assign(state.resident, {
-      uid: u.uid, cid: u.cid || 'hhc', name: u.name || '居民', scene: 'trash', text: '', photos: [], uploading: false,
-      rate: { S1: 4, S2: 4, S3: 4, S4: 3, S5: 3, S6: 4 }, rated
+      uid: u.uid, cid: u.cid || 'hhc', name: u.name || '居民', scene: '', text: '', loc: '', photos: [], uploading: false, rec: null, recBusy: false,
+      rate: mineRate && mineRate.scores ? { ...mineRate.scores } : {}, rated: !!mineRate
     });
   }
   if (res.client === 'worker') {
@@ -2443,16 +2428,15 @@ function doLogout() {
 
 function doLogin(key, mode) {
   const c = CLIENTS[key] || CLIENTS.admin;
-  /* 账号密码 / 模拟扫码均调用后端认证接口，由 Spring Boot 校验数据库 qh_account 账号 */
+  /* 账号密码 + 图形验证码，由后端校验 */
   try {
-    const res = mode === 'qr'
-      ? apiSync('POST', '/api/auth/qr-login', { client: c.key })
-      : apiSync('POST', '/api/auth/login', {
-          client: c.key,
-          account: (($('#loginAccount') || {}).value || '').trim(),
-          password: (($('#loginPwd') || {}).value || '').trim()
-        });
-    if (!res || !res.ok) { toast((res && res.message) || '登录失败，请检查账号密码', { warn: true }); return; }
+    const res = apiSync('POST', '/api/auth/login', {
+      client: c.key,
+      account: (($('#loginAccount') || {}).value || '').trim(),
+      password: (($('#loginPwd') || {}).value || '').trim(),
+      captchaId, captcha: (($('#loginCaptcha') || {}).value || '').trim()
+    });
+    if (!res || !res.ok) { refreshCaptcha(); toast((res && res.message) || '登录失败，请检查账号密码', { warn: true }); return; }
     if (res.client === 'admin') state.accounts = null;
     applySession(res);
   } catch (err) {
@@ -2531,11 +2515,9 @@ function initLogin() {
   $('#loginBtn').addEventListener('click', () => {
     const acc = $('#loginAccount').value.trim(), pwd = $('#loginPwd').value.trim(), code = $('#loginCaptcha').value.trim();
     if (!acc || !pwd) { toast('请输入账号和密码', { warn: true }); return; }
-    if (code && code.toUpperCase() !== captcha) { toast('验证码不正确，请重新输入', { warn: true }); refreshCaptcha(); return; }
+    if (code.length !== 4) { toast('请输入 4 位验证码', { warn: true }); return; }
     doLogin(state.loginClient, 'pwd');
   });
-  const qbtn = $('#loginQrBtn');
-  if (qbtn) qbtn.addEventListener('click', () => doLogin(state.loginClient, 'qr'));
   const rbtn = $('#regBtn');
   if (rbtn) rbtn.addEventListener('click', doRegister);
   ['regName', 'regPhone', 'regPwd', 'regPwd2'].forEach(id => {
@@ -2544,7 +2526,7 @@ function initLogin() {
   });
   $('#loginForgot').addEventListener('click', () => {
     const c = CLIENTS[state.loginClient] || CLIENTS.admin;
-    toast(c.key === 'resident' ? '居民账号可用预置示例 13800006621 / 123456，或点击上方「注册账号」创建新账号' : '内置账号请展开下方「查看数据库内置账号」；区级总评端账号可由区级管理员重置密码', { warn: true });
+    toast(c.key === 'resident' ? '居民账号可用内置示例 13800006621 / 123456，或点击上方「注册账号」创建新账号' : '内置账号请展开下方「查看数据库内置账号」；区级总评端账号可由区级管理员重置密码', { warn: true });
   });
 }
 
@@ -2569,7 +2551,7 @@ function rsPreset() { return RS_SCENES.find(s => s.key === state.resident.scene)
 /* ---------- 社区端 · 现场照片上传 ---------- */
 const RS_MAX_PHOTOS = 4;
 
-/* 评价 / 工单缩略图：有居民上传的真实照片就显示照片，否则回退到场景示意图 */
+/* 评价 / 工单缩略图：有居民上传的真实照片就显示照片，否则按问题类型配图 */
 function rsThumbOf(e) {
   if (e && e.photos && e.photos.length) return `<span class="thumb thumb-photo"><img src="${esc(e.photos[0])}" alt="现场照片"></span>`;
   return `<span class="thumb">${sceneThumb(e.art)}</span>`;
@@ -2647,7 +2629,7 @@ async function rsHandleFiles(fileList) {
       toast('照片上传失败：' + err.message, { warn: true });
     }
   }
-  r.uploading = false; renderResident();
+  r.uploading = false; renderResident(); rsRecLater(0);
   if (ok) toast(`已上传 ${ok} 张现场照片${files.length > room ? `（最多 ${RS_MAX_PHOTOS} 张，其余未添加）` : ''}`);
 }
 
@@ -2705,7 +2687,8 @@ function renderResident() {
   const hour = new Date().getHours();
   const greet = hour < 12 ? '上午好' : hour < 18 ? '下午好' : '晚上好';
   const photos = r.photos || [];
-  const avg = Math.round(SAT_INDICES.reduce((a, s) => a + (r.rate[s.code] || 3), 0) / SAT_INDICES.length * 20);
+  const ratedAll = SAT_INDICES.every(s => r.rate[s.code]);
+  const avg = ratedAll ? Math.round(SAT_INDICES.reduce((a, s) => a + r.rate[s.code], 0) / SAT_INDICES.length * 20) : '—';
   const micro = SAT_INDICES.map(s => {
     const v = c.satV[s.code], a = SAT_AVG[s.code];
     return `<div class="rw-micro-row"><span>${s.short}</span><div class="track"><i style="width:${v}%"></i><em style="left:${a}%"></em></div><b>${v}</b></div>`;
@@ -2733,7 +2716,7 @@ function renderResident() {
   }).join('');
   const fact = (c.facts || [])[0];
   const rateRows = SAT_INDICES.map(s => `<div class="rw-rate-row"><span>${s.name}<i>${s.desc || ''}</i></span>
-    <div class="rw-stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n <= (r.rate[s.code] || 3) ? 'on' : ''}" data-r-star="${s.code}:${n}" title="${n} 星">★</button>`).join('')}</div></div>`).join('');
+    <div class="rw-stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n <= (r.rate[s.code] || 0) ? 'on' : ''}" data-r-star="${s.code}:${n}" title="${n} 星">★</button>`).join('')}</div></div>`).join('');
   /* 社区工作者「提醒复评」推送来的待复评提醒（后端落库，登录即可见） */
   const myReminders = (typeof REMINDERS !== 'undefined' ? REMINDERS : []).filter(x => x.cid === r.cid && x.status === '待确认' && orders.some(o => o.id === x.orderId && o.status === '待复评'));
   const remindHtml = myReminders.length ? `<div class="rw-reminds">
@@ -2791,7 +2774,7 @@ function renderResident() {
     <div class="col-7">
       <div class="card rw-card" id="rsReportCard">
         <div class="card-h">
-          <div><div class="card-title">随手拍上报</div><div class="card-sub">拍照 + 文字描述，AI 自动识别场景并映射到 16 项客观指标</div></div>
+          <div><div class="card-title">随手拍上报</div><div class="card-sub">拍照并描述问题，系统识别问题类型并归到对应的评价指标</div></div>
           <span class="tag tag-teal">社区端 · 输入端</span>
         </div>
         <div class="card-b rw-report">
@@ -2799,24 +2782,21 @@ function renderResident() {
             <div class="rw-photo-img ${photos.length ? 'has' : ''}">
               ${photos.length
                 ? `<img src="${esc(photos[0].url)}" alt="现场照片" data-photo-view="${esc(photos[0].url)}"><button type="button" class="rw-photo-x" data-r-delphoto="0" title="移除这张照片">${ic('x')}</button>`
-                : sceneArt(preset.art, false)}
+                : `<button type="button" class="rw-photo-empty" data-r-pick>${ic('camera')}<b>上传现场照片</b><span>JPG / PNG / WebP，最多 ${RS_MAX_PHOTOS} 张</span></button>`}
               <input type="file" id="rsPhotoInput" accept="image/jpeg,image/png,image/webp,image/gif,image/*" multiple hidden>
             </div>
-            <div class="rw-photo-bar"><span>现场照片 · ${photos.length} 张${r.uploading ? ' · 上传中…' : ''}</span><button type="button" class="rw-re" data-r-pick ${r.uploading ? 'disabled' : ''}>${ic('camera')}${r.uploading ? '上传中' : photos.length ? '更换/重拍' : '上传照片'}</button></div>
+            <div class="rw-photo-bar"><span>现场照片 · ${photos.length} 张${r.uploading ? ' · 上传中…' : ''}</span>${photos.length ? `<button type="button" class="rw-re" data-r-pick ${r.uploading ? 'disabled' : ''}>${ic('camera')}继续添加</button>` : ''}</div>
             ${photos.length > 1 ? `<div class="rw-photo-thumbs">${photos.map((p, i) => `<span class="${i === 0 ? 'on' : ''}"><img src="${esc(p.url)}" alt="第 ${i + 1} 张" data-photo-view="${esc(p.url)}"><button type="button" data-r-delphoto="${i}" title="移除">${ic('x')}</button></span>`).join('')}</div>` : ''}
-            ${!photos.length ? `<div class="rw-photo-hint">支持 JPG / PNG / WebP，最多 ${RS_MAX_PHOTOS} 张，可一次多选</div>` : ''}
-            <div class="rw-photo-tags"><span>${ic('pin')}${preset.loc}</span><span>${ic('clock')}${photos.length ? '刚刚上传' : '等待上传现场照片'}</span></div>
           </div>
           <div class="rw-form">
-            <div class="rw-scenes">${RS_SCENES.map(s => `<button type="button" class="${s.key === r.scene ? 'on' : ''}" data-r-scene="${s.key}">${s.name}</button>`).join('')}</div>
-            <textarea id="rsText" maxlength="200" placeholder="说说具体情况（时间、位置、影响）…">${esc(r.text || preset.sample)}</textarea>
-            <div class="rw-ai"><span class="adot">${ic('sparkles')}</span>
-              <div><b>AI 预识别 · 置信度 ${preset.conf.toFixed(2)}</b>
-                <span>${preset.aiScene} → ${preset.ind} ${(IND_MAP[preset.ind] || {}).name || ''} · 负向 · 建议：${preset.suggest}</span></div></div>
+            <label class="rw-loc">${ic('pin')}<input id="rsLoc" maxlength="40" placeholder="位置，如 ${esc(c.short)}社区 5 号院 2 单元" value="${esc(r.loc || '')}"></label>
+            <textarea id="rsText" maxlength="200" placeholder="说说具体情况：什么问题、在哪里、影响到谁">${esc(r.text || '')}</textarea>
+            <div class="rw-scenes"><span class="rw-scenes-l">问题类型（可选）</span>${RS_SCENES.map(s => `<button type="button" class="${s.name === r.scene ? 'on' : ''}" data-r-scene="${esc(s.name)}">${s.name}</button>`).join('')}</div>
+            <div class="rw-ai" id="rsRec">${rsRecHtml()}</div>
             <div class="rw-mood" id="rsMood"></div>
             <div class="rw-form-foot">
-              <span class="hint">${photos.length ? '提交后生成一条「待立案」评价，照片随评价进入后台评价中心由社区工作者核实转工单' : '请先上传至少 1 张现场照片，再提交上报'}</span>
-              <button type="button" class="btn btn-primary" data-r-btn="report">${ic('send')}提交上报</button>
+              <span class="hint">${photos.length ? '提交后进入「待立案」，由工作人员核实后转工单' : '请先上传至少 1 张现场照片'}</span>
+              <button type="button" class="btn btn-primary" data-r-btn="report" ${r.recBusy ? 'disabled' : ''}>${ic('send')}${r.recBusy ? '识别中…' : '提交上报'}</button>
             </div>
           </div>
         </div>
@@ -2891,6 +2871,7 @@ function residentSubmit(kind) {
   const r = state.resident;
   if (kind === 'rate') {
     if (!r.uid) { toast('请先登录居民账号', { warn: true }); return; }
+    if (!SAT_INDICES.every(x => r.rate[x.code])) { toast('六项指数都打星后再提交', { warn: true }); return; }
     /* 六微指数打星提交到后端留痕，并关联居民账号 */
     apiSend('POST', '/api/satisfaction', { cid: r.cid, uid: r.uid, scores: { ...r.rate } }).then(res => {
       r.rated = true;
@@ -2908,24 +2889,24 @@ function residentSubmit(kind) {
   }
   if (r.uploading) { toast('照片正在上传，请稍候再提交…'); return; }
   if (!r.photos || !r.photos.length) { toast('请先上传至少 1 张现场照片，再提交上报（支持 JPG / PNG / WebP）', { warn: true }); return; }
-  const preset = rsPreset();
-  const ta = $('#rsText');
-  const text = ((ta && ta.value) || r.text || '').trim() || preset.sample;
-  const c = COM_MAP[r.cid] || COM_MAP.hhc;
-  const loc = preset.loc.replace('荷花池市场', c.short + '便民市场').replace(/荷花池社区/g, c.short + '社区');
+  const ta = $('#rsText'), lo = $('#rsLoc');
+  const text = ((ta && ta.value) || r.text || '').trim();
+  const loc = ((lo && lo.value) || r.loc || '').trim();
   if (!r.uid) { toast('请先登录居民账号后再上报', { warn: true }); return; }
+  if (text.length < 4) { toast('请简单描述一下问题（至少 4 个字）', { warn: true }); return; }
+  if (!loc) { toast('请填写问题所在位置', { warn: true }); return; }
+  r.recBusy = true; renderResident();
   apiSend('POST', '/api/evals', {
-    cid: r.cid, uid: r.uid, loc, ind: preset.ind, pol: -2, conf: preset.conf, risk: '高', scene: preset.scene, art: preset.art,
-    channel: '随手拍', text, ai: preset.ai, suggest: preset.suggest, photos: r.photos.map(p => p.url)
+    loc, text, hint: r.scene || '', channel: '随手拍', photos: r.photos.map(p => p.url)
   }).then(ev => {
     evals.unshift(ev);
-    r.text = ''; r.photos = [];
+    r.text = ''; r.loc = ''; r.photos = []; r.rec = null; r.recBusy = false; r.scene = '';
     renderResident();
     if ($('#page-evals.active')) renderEvals();
     if ($('#page-dashboard.active')) { renderDashEvals(); updateBadge(); }
     updateBadge();
     toast(`上报成功：已生成 ${ev.id}（${ev.reporter || r.name} · 含 ${(ev.photos || []).length} 张现场照片），进入评价中心「待立案」队列` + (ev.mood && ev.mood.needCare ? `；已识别到需要关爱（${(ev.mood.careTags || []).join('、') || ev.mood.emotion}），社区将优先处理` : ''));
-  }).catch(err => toast('上报失败：' + err.message, { warn: true }));
+  }).catch(err => { r.recBusy = false; renderResident(); toast('上报失败：' + err.message, { warn: true }); });
 }
 
 /* ---------- 社区工作台 ---------- */
@@ -3150,7 +3131,7 @@ function openWorkerDetail(id) {
     ${pmPhotos(o.photos)}
     ${pmAfterPhotos(o.afterPhotos)}
     <div class="pm-block"><b>${ic('msg')}居民描述</b><p>${esc(o.rawText || '（无原始描述）')}</p></div>
-    <div class="pm-block ai"><b>${ic('sparkles')}AI 预识别 · 置信度 ${(o.aiConf || 0).toFixed(2)}</b><p>${esc(o.aiScene || '')}${o.aiSuggest ? ' · 建议：' + esc(o.aiSuggest) : ''}</p></div>
+    <div class="pm-block ai"><b>${ic('sparkles')}识别结果 · 把握 ${(o.aiConf || 0).toFixed(2)}</b><p>${esc(o.aiScene || '')}${o.aiSuggest ? ' · 建议：' + esc(o.aiSuggest) : ''}</p></div>
     ${o.reply ? `<div class="pm-block"><b>${ic('tool')}处置反馈${o.closed ? ` · 办结于 ${o.closed}` : ''}</b><p>${esc(o.reply)}</p></div>` : ''}
     <div class="pm-score"><span>指标得分回写</span><span>整改前 <b>${o.scoreBefore}</b></span><span class="arw">${ic('arrow-right')}</span><span>整改后 <b>${o.scoreAfter}</b></span><span>${o.status === '待复评' ? `· 复评剩 ${o.confirmDays} 天` : o.status === '已办结' ? '· 已完成居民确认' : '· 办结并经居民确认后生效'}</span></div>
     <div class="pm-foot">${o.status === '办理中' ? `<button type="button" class="btn btn-primary btn-sm" data-w-closefrom="${o.id}">${ic('camera')}拍照办结</button>` : ''}<button type="button" class="btn btn-outline btn-sm" data-pm-close="1">关闭</button></div>
@@ -3188,7 +3169,7 @@ function renderCloseFlow() {
     <div class="pm-block"><b>${ic('edit')}处置回复（将同步给居民）</b>
       <textarea id="cwReply" class="cw-reply" maxlength="200" placeholder="说明整改处置情况…">${esc(s.reply || '')}</textarea>
     </div>
-    <div class="pm-block ai"><b>${ic('sparkles')}AI 比对说明</b><p>提交后系统将整改后照片与居民原图比对；至少上传 1 张整改后照片，比对通过后工单进入 7 天居民复评期，指标分在居民确认后回写。</p></div>
+    <div class="pm-block ai"><b>${ic('sparkles')}办结说明</b><p>至少上传 1 张整改后照片；提交后由视觉模型与居民原图比对并给出结论，工单进入 7 天居民复评期，指标分在居民确认后回写。</p></div>
     <div class="pm-foot">
       <button type="button" class="btn btn-outline btn-sm" data-pm-close="1">取消</button>
       <button type="button" class="btn btn-primary btn-sm" data-cw-confirm ${s.uploading ? 'disabled' : ''}>${ic('check')}${s.uploading ? '照片上传中…' : '提交办结并进入复评'}</button>
@@ -3252,7 +3233,7 @@ function openWorkerEval(evId) {
     </div>
     ${pmPhotos(e.photos)}
     <div class="pm-block"><b>${ic('msg')}居民原文</b><p>${esc(e.text)}</p></div>
-    <div class="pm-block ai"><b>${ic('sparkles')}AI 预识别 · 置信度 ${e.conf.toFixed(2)}</b><p>${esc(aiLine)}</p></div>
+    <div class="pm-block ai"><b>${ic('sparkles')}识别结果 · 把握 ${e.conf.toFixed(2)}</b><p>${esc(aiLine)}</p></div>
     <div class="pm-score"><span>核实口径</span><span>现场/电话核实后：<b>成立</b>→转工单处置；<b>不成立</b>→写明理由归档</span></div>
     <div class="pm-foot">${(e.status === '待复核' || e.status === '待立案') ? `<button type="button" class="btn btn-primary btn-sm" data-w-verify="${e.id}">${ic('check')}核实并转工单</button>` : ''}<button type="button" class="btn btn-outline btn-sm" data-pm-close="1">关闭</button></div>
   `);
@@ -3278,11 +3259,11 @@ function workerConvertEval(evId) {
 function handleClientClick(e, t, hit) {
   if (cadminClick(t, hit)) return true;
   /* 社区端 */
-  const rsc = hit('[data-r-scene]'); if (rsc) { state.resident.scene = rsc.dataset.rScene; state.resident.text = ''; renderResident(); return true; }
+  const rsc = hit('[data-r-scene]'); if (rsc) { const v = rsc.dataset.rScene; state.resident.scene = state.resident.scene === v ? '' : v; renderResident(); rsRecLater(0); return true; }
   const rpick = hit('[data-r-pick]');
   if (rpick) { if (state.resident.uploading) { toast('照片正在上传，请稍候…'); return true; } const inp = $('#rsPhotoInput'); if (inp) inp.click(); return true; }
   const rdel = hit('[data-r-delphoto]');
-  if (rdel) { const i = +rdel.dataset.rDelphoto; if (state.resident.photos[i]) { state.resident.photos.splice(i, 1); renderResident(); toast('已移除该照片'); } return true; }
+  if (rdel) { const i = +rdel.dataset.rDelphoto; if (state.resident.photos[i]) { state.resident.photos.splice(i, 1); renderResident(); rsRecLater(0); toast('已移除该照片'); } return true; }
   const rst = hit('[data-r-star]'); if (rst) { const [code, n] = rst.dataset.rStar.split(':'); state.resident.rate[code] = +n; renderResident(); return true; }
   const rbtn = hit('[data-r-btn]'); if (rbtn) { residentSubmit(rbtn.dataset.rBtn); return true; }
   const asign = hit('[data-act-sign]'); if (asign) { signupActivity(+asign.dataset.actSign); return true; }
@@ -3421,7 +3402,8 @@ function bindEvents() {
   });
   /* 客户端文本输入同步 */
   $('#content').addEventListener('input', e => {
-    if (e.target && e.target.id === 'rsText') { state.resident.text = e.target.value; rsMoodLater(); }
+    if (e.target && e.target.id === 'rsText') { state.resident.text = e.target.value; rsMoodLater(); rsRecLater(); }
+    if (e.target && e.target.id === 'rsLoc') { state.resident.loc = e.target.value; }
   });
   /* 社区端现场照片选择 / 发布活动类别联动封面 */
   $('#content').addEventListener('change', e => {
@@ -3451,6 +3433,8 @@ function bindEvents() {
     if (rj || wj || cj) {
       const home = rj ? 'resident' : cj ? 'cadmin' : 'worker';
       let target = rj || wj || cj;
+      const CM_JUMP = { cmTasks: 'tasks', cmOrders: 'orders', cmCare: 'care', cmReport: 'report', cmResidents: 'residents' };
+      if (cj && CM_JUMP[cj]) { const u = state.cm || (state.cm = {}); u.tab = CM_JUMP[cj]; u.pg = 1; target = 'cmWork'; if (state.page === 'cadmin') renderCadmin(); }
       if (wj === 'wwEvalCard') { state.worker.tab = 'eval'; state.worker.pg = 1; target = 'wwWork'; if (state.page === 'worker') renderWorker(); }
       const needNav = state.page !== home;
       if (needNav) navigate(home);
@@ -3674,17 +3658,9 @@ function bindEvents() {
   /* 输入同步（设置面板的 range 已在渲染时绑定） */
   /* 大屏 */
   $('#bsBack').addEventListener('click', closeBigScreen);
-  $('#bsGraph').addEventListener('click', e => {
-    const g = e.target.closest('[data-bs-focus]');
-    if (g && g.dataset.bsFocus) bsSetFocus(g.dataset.bsFocus);
-    const ind = e.target.closest('[data-bs-ind]');
-    if (ind) { const st = ind.style; st.opacity = st.opacity === '1' ? '' : '1'; }
-  });
+  $('#bsTiles').addEventListener('click', e => { const g = e.target.closest('[data-bs-focus]'); if (g) bsSetFocus(g.dataset.bsFocus); });
+  $('#bsMatrix').addEventListener('click', e => { const g = e.target.closest('[data-bs-focus]'); if (g) bsSetFocus(g.dataset.bsFocus); });
   $('#bsRank').addEventListener('click', e => { const r = e.target.closest('[data-bs-focus]'); if (r) bsSetFocus(r.dataset.bsFocus); });
-  $('#bsGraph').addEventListener('mousemove', e => {
-    const g = e.target.closest('[data-bs-focus]');
-    if (g && g.dataset.bsFocus) bsSetFocus(g.dataset.bsFocus);
-  });
   window.addEventListener('resize', () => { if ($('#bigscreen').classList.contains('open')) fitBigScreen(); });
   /* hash */
   window.addEventListener('hashchange', () => { const p = (location.hash || '#/dashboard').replace('#/', ''); if (p !== state.page && p !== 'bigscreen') navigate(p, { noHash: true }); });

@@ -16,7 +16,7 @@ const PAL = {
 function sc(inner, c1, c2, ground) {
   const gid = uid('bg');
   const grad = c1 ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="640" height="400" fill="url(#${gid})"/>` : '';
-  return `<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="现场照片示意图">${grad}${inner}</svg>`;
+  return `<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="问题类型配图">${grad}${inner}</svg>`;
 }
 function badgeOk(x, y) {
   return `<g transform="translate(${x} ${y})"><circle r="26" fill="#0E9E8C"/><circle r="34" fill="#0E9E8C" opacity=".16"/><path d="M-11 1l8 8 15-17" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
@@ -271,7 +271,7 @@ function donutChart(items, o) {
 
 /* ---------- 雷达图 ---------- */
 function radarChart(o) {
-  const w = 360, h = 286, cx = 180, cy = 146, R = 92;
+  const w = 360, h = 306, cx = 180, cy = 146, R = 92;
   const min = o.min === undefined ? 60 : o.min, max = o.max || 100;
   const n = o.axes.length;
   const dark = !!o.dark;

@@ -11,7 +11,7 @@ import java.util.*;
 
 /**
  * 大模型情绪识别：通过 {@link LlmClient}（默认硅基流动 DeepSeek-V3.2）按 {@link EmotionPrompt#SYSTEM} 输出 JSON。
- * 未配置或调用失败时自动回退到 {@link RuleEmotionAnalyzer}，保证演示不中断。
+ * 未配置或调用失败时自动回退到 {@link RuleEmotionAnalyzer}。
  */
 @Slf4j
 @Primary
@@ -40,7 +40,7 @@ public class LlmEmotionAnalyzer implements EmotionAnalyzer {
     }
 
     @Override
-    public String engineName() { return enabled() ? "大模型 " + llm.model() : RuleEmotionAnalyzer.ENGINE; }
+    public String engineName() { return enabled() ? LlmClient.shortName(llm.model()) : RuleEmotionAnalyzer.ENGINE; }
 
     @Override
     public EmotionResult analyze(String text) {
@@ -73,6 +73,6 @@ public class LlmEmotionAnalyzer implements EmotionAnalyzer {
         for (JsonNode x : n.path("careTags")) if (TAGS.contains(x.asText()) && !tags.contains(x.asText())) tags.add(x.asText());
         List<String> cues = new ArrayList<>();
         for (JsonNode x : n.path("cues")) if (cues.size() < 5 && !x.asText().isBlank()) cues.add(x.asText());
-        return new EmotionResult(emotion, level, tags, cues, "大模型 " + llm.model());
+        return new EmotionResult(emotion, level, tags, cues, LlmClient.shortName(llm.model()));
     }
 }

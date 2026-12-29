@@ -19,7 +19,7 @@ import java.util.Set;
  * 2）标注了 @RequireRole 的接口再校验账号角色，不匹配返回 403；
  * 3）把会话写入 AuthContext，供 Service 层做“只能操作本社区 / 本人数据”的数据级校验。
  * <p>
- * 白名单仅包含登录、扫码登录、居民注册、退出以及页面初始数据 /api/bootstrap（登录页预览与初始渲染所需，只读）。
+ * 白名单仅包含登录、验证码、居民注册、退出以及页面初始数据 /api/bootstrap（登录页预览与初始渲染所需，只读）。
  */
 @Component
 @RequiredArgsConstructor
@@ -29,7 +29,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     private final ObjectMapper mapper;
 
     private static final Set<String> PUBLIC_PATHS = Set.of(
-            "/api/auth/login", "/api/auth/qr-login", "/api/auth/register", "/api/auth/logout",
+            "/api/auth/login", "/api/auth/captcha", "/api/auth/register", "/api/auth/logout",
             "/api/bootstrap");
 
     @Override

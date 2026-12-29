@@ -114,7 +114,7 @@ public class EmotionInitializer implements CommandLineRunner {
         e.setText(text);
         e.setAi(ai);
         e.setSuggest(suggest);
-        e.setReporter("演示居民");
+        e.setReporter("匿名居民");
         emotionService.applyQuick(e);
         evalRepo.save(e);
     }

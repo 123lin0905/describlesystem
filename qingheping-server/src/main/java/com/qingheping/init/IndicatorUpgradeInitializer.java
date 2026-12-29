@@ -218,7 +218,7 @@ public class IndicatorUpgradeInitializer implements CommandLineRunner {
             + "2. <strong>《成都市“十四五”城乡社区发展治理规划》</strong>（2022 年 5 月）：各指标观测点与量化目标，如“四有一化”完成率 100%、心理咨询室覆盖率 100%。<br>"
             + "3. <strong>《关于实施幸福美好生活十大工程的意见》</strong>（2021 年）：全龄友好包容社会营建工程，支撑特殊群体关爱指标。<br>"
             + "4. <strong>成华区“美好社区”指数</strong>（2018 年，成华区委社治委与中山大学）：满意度六微指数的出处；报道未公布权重，系统权重为自定近似等权。<br><br>"
-            + "需要说明：各社区得分为演示数据，不是官方测评结果。<i class=\"cite-ref\" data-src=\"s1\">[1]</i><i class=\"cite-ref\" data-src=\"s2\">[2]</i><i class=\"cite-ref\" data-src=\"s3\">[3]</i><i class=\"cite-ref\" data-src=\"s4\">[4]</i>";
+            + "需要说明：各社区得分为本系统 2026Q4 评价结果，不是官方测评结论。<i class=\"cite-ref\" data-src=\"s1\">[1]</i><i class=\"cite-ref\" data-src=\"s2\">[2]</i><i class=\"cite-ref\" data-src=\"s3\">[3]</i><i class=\"cite-ref\" data-src=\"s4\">[4]</i>";
 
     private static final String KB_CARE = "特殊群体关爱作为服务章第 5 项指标 <strong>C5 特殊群体关爱服务（6 分）</strong> 计入客观本底，观测点包括："
             + "空巢独居老人、留守 / 困境儿童、残疾人台账与定期巡访率；未成年人保护工作点与专人专岗；日间照料与助餐；社区心理咨询室与心理疏导；监护缺失时的临时照料。<br><br>"

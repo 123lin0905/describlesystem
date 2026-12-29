@@ -98,4 +98,15 @@ public class WorkOrder {
     /** 关爱对象标签（随来源评价写入） */
     @Column(name = "care_tags", length = 120)
     private String careTags;
+
+    /** 办结照片比对结论（视觉模型） */
+    @Column(name = "after_check", length = 300)
+    private String afterCheck;
+
+    /** 比对是否通过：true 通过 / false 未通过 / null 需人工复核 */
+    @Column(name = "after_check_passed")
+    private Boolean afterCheckPassed;
+
+    @Column(name = "after_check_engine", length = 60)
+    private String afterCheckEngine;
 }

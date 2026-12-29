@@ -98,7 +98,7 @@ public class AssistantService {
         out.put("title", p.title());
         out.put("greeting", p.greeting());
         out.put("suggestions", p.suggestions());
-        out.put("engine", llm.enabled() ? "大模型 " + llm.model() : "知识库匹配（大模型未配置）");
+        out.put("engine", llm.enabled() ? LlmClient.shortName(llm.model()) : "知识库检索（大模型未连接）");
         return out;
     }
 
@@ -138,7 +138,7 @@ public class AssistantService {
             msgs.addAll(history);
             try {
                 out.put("answer", llm.chat(msgs, 0.3, 900, 40).trim());
-                out.put("engine", "大模型 " + llm.model());
+                out.put("engine", LlmClient.shortName(llm.model()));
                 return out;
             } catch (Exception e) {
                 log.warn("AI 助手调用失败，使用知识库兜底：{}", e.getMessage());

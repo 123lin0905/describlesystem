@@ -45,6 +45,7 @@ public class EvaluationService {
     private final AppConfigRepository configRepo;
     private final AuditService audit;
     private final com.qingheping.emotion.EmotionService emotionService;
+    private final com.qingheping.ai.RecognizeService recognizer;
 
     /** 居民随手拍 / 语音上报：生成待立案评价 */
     @Transactional
@@ -82,7 +83,30 @@ public class EvaluationService {
         e.setAi(str(body.get("ai"), ""));
         e.setSuggest(str(body.get("suggest"), ""));
         e.setPhotos(photoJson(body.get("photos")));
-        /* 情绪与关爱识别（规则占位，接入大模型后替换 EmotionAnalyzer 实现） */
+        /* 场景识别与指标映射：后端重新识别（与居民端预识别共用缓存），不信任前端传入的结果 */
+        List<String> photoList = new ArrayList<>();
+        try { if (e.getPhotos() != null) photoList = mapper.readValue(e.getPhotos(), new com.fasterxml.jackson.core.type.TypeReference<List<String>>() { }); } catch (Exception ignored) { }
+        Map<String, Object> rec = recognizer.recognize(e.getText(), e.getLoc(), photoList, str(body.get("hint"), ""));
+        e.setInd(String.valueOf(rec.get("ind")));
+        e.setPol(((Number) rec.get("pol")).intValue());
+        e.setConf(((Number) rec.get("conf")).doubleValue());
+        e.setRisk(String.valueOf(rec.get("risk")));
+        e.setScene(String.valueOf(rec.get("category")));
+        e.setArt(String.valueOf(rec.get("art")));
+        e.setAi(String.valueOf(rec.get("ai")));
+        e.setSuggest(String.valueOf(rec.get("suggest")));
+        e.setAiEngine(String.valueOf(rec.get("engine")));
+        /* 识别把握低于阈值且开启「低置信度转人工复核」时，先进入待复核 */
+        try {
+            AppConfig mc = configRepo.findById("modelConfig").orElse(null);
+            if (mc != null) {
+                com.fasterxml.jackson.databind.JsonNode n = mapper.readTree(mc.getJsonValue());
+                double th = n.path("confThreshold").asDouble(0.75);
+                if (n.path("autoManual").asBoolean(true) && e.getConf() < th) e.setStatus("待复核");
+            }
+        } catch (Exception ignored) {
+        }
+        /* 情绪与关爱识别 */
         com.qingheping.emotion.EmotionResult mood = emotionService.apply(e);
         evalRepo.save(e);
         audit.log("提交随手拍上报", e.getId(), "社区 " + e.getCid() + " · " + e.getLoc() + " · 指标 " + e.getInd() + " · 极性 " + e.getPol() + " · 情绪 " + mood.emotion() + "(" + mood.level() + ")" + (mood.careTags().isEmpty() ? "" : " · 关爱对象 " + String.join("、", mood.careTags())));

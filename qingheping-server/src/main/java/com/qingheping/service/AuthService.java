@@ -71,26 +71,6 @@ public class AuthService {
         return ok(key, c, a);
     }
 
-    @Transactional
-    public Map<String, Object> qrLogin(String client) {
-        String key = client == null ? "" : client.trim();
-        JsonNode c = bootstrap.config("clients").get(key);
-        if (c == null || c.isNull()) return fail("未知的客户端类型");
-        Account a;
-        if ("worker".equals(key)) {
-            /* 社区工作台模拟扫码默认进入「社区工作者」岗位（可处置工单并发布本社区活动） */
-            a = accountRepo.findFirstByRoleAndRoleLabelAndEnabledTrueAndBuiltinTrueOrderByIdAsc(key, "综合受理员")
-                    .orElseGet(() -> accountRepo.findFirstByRoleAndEnabledTrueAndBuiltinTrueOrderByIdAsc(key).orElse(null));
-        } else {
-            a = accountRepo.findFirstByRoleAndEnabledTrueAndBuiltinTrueOrderByIdAsc(key).orElse(null);
-        }
-        if (a == null) return fail("该端暂无可用的账号，请使用账号密码登录");
-        a.setLastLoginAt(LocalDateTime.now().format(MIN));
-        accountRepo.save(a);
-        audit.logAs(a.getName(), a.getRoleLabel(), "模拟扫码登录", CLIENT_NAMES.getOrDefault(key, key), "账号 " + a.getAccount(), "成功");
-        return ok(key, c, a);
-    }
-
     /* ---------- 居民注册（仅居民端） ---------- */
 
     @Transactional

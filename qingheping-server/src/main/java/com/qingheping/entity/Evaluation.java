@@ -82,7 +82,11 @@ public class Evaluation {
     @Column(name = "emotion_cues", length = 200)
     private String emotionCues;
 
-    /** 识别引擎（规则占位 / 多模态大模型） */
+    /** 情绪识别引擎（大模型名称或规则引擎） */
     @Column(name = "emotion_engine", length = 60)
     private String emotionEngine;
+
+    /** 场景识别与指标映射引擎（大模型名称或规则引擎） */
+    @Column(name = "ai_engine", length = 60)
+    private String aiEngine;
 }

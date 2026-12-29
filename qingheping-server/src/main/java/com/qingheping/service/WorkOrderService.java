@@ -36,6 +36,7 @@ public class WorkOrderService {
     private final ObjectMapper mapper;
     private final AppConfigRepository configRepo;
     private final AuditService audit;
+    private final com.qingheping.ai.RecognizeService recognizer;
 
     @Transactional
     public Map<String, Object> action(String id, Map<String, Object> body) {
@@ -64,6 +65,16 @@ public class WorkOrderService {
                     o.setReply(String.valueOf(reply).trim());
                 } else if (o.getReply() == null || o.getReply().isBlank()) {
                     o.setReply("已完成现场处置，整改后照片已上传，问题点位已清理到位。");
+                }
+                /* 整改前后照片比对（视觉模型），结论随工单展示，最终以居民复评为准 */
+                try {
+                    List<String> before = o.getPhotos() == null ? List.of() : mapper.readValue(o.getPhotos(), new com.fasterxml.jackson.core.type.TypeReference<List<String>>() { });
+                    List<String> after = mapper.readValue(photos, new com.fasterxml.jackson.core.type.TypeReference<List<String>>() { });
+                    Map<String, Object> chk = recognizer.verifyRectify(before, after, o.getLoc() + "：" + (o.getRawText() == null ? "" : o.getRawText()), o.getReply());
+                    o.setAfterCheck(String.valueOf(chk.get("conclusion")));
+                    o.setAfterCheckPassed((Boolean) chk.get("passed"));
+                    o.setAfterCheckEngine(String.valueOf(chk.get("engine")));
+                } catch (Exception ignored) {
                 }
                 o.setStatus("待复评");
                 o.setClosed(now);

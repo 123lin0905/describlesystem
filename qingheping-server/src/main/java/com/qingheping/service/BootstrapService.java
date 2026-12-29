@@ -151,23 +151,32 @@ public class BootstrapService {
             Object rawItems = board.get("items");
             if (!(rawItems instanceof List<?>) || ((List<?>) rawItems).isEmpty()) return node;
             List<Map<String, Object>> items = (List<Map<String, Object>>) rawItems;
-            double comp = 0, obj = 0, sat = 0;
+            double obj = 0, sat = 0, handle = 0, act = 0;
             for (Map<String, Object> it : items) {
-                comp += ((Number) it.get("total")).doubleValue();
                 obj += ((Number) it.get("obj")).doubleValue();
                 sat += ((Number) it.get("sat")).doubleValue();
+                handle += ((Number) it.get("handle")).doubleValue();
+                act += ((Number) it.get("act")).doubleValue();
             }
             int n = items.size();
-            comp = Math.round(comp / n * 10) / 10.0;
-            obj = Math.round(obj / n * 10) / 10.0;
-            sat = Math.round(sat / n * 10) / 10.0;
+            obj = obj / n; sat = sat / n; handle = handle / n; act = act / n;
+            double wo = CommunityScoreService.W_OBJ, ws = CommunityScoreService.W_SAT, wh = CommunityScoreService.W_HANDLE, wa = CommunityScoreService.W_ACT;
+            double wsum = wo + ws + wh + wa;
             com.fasterxml.jackson.databind.node.ObjectNode root = (com.fasterxml.jackson.databind.node.ObjectNode) node.deepCopy();
             for (String range : new String[] { "m6", "w12" }) {
                 JsonNode r = root.get(range);
                 if (r instanceof com.fasterxml.jackson.databind.node.ObjectNode ro) {
-                    setLast(ro, "comp", comp);
-                    setLast(ro, "obj", obj);
-                    setLast(ro, "sat", sat);
+                    setLast(ro, "obj", Math.round(obj * 10) / 10.0);
+                    setLast(ro, "sat", Math.round(sat * 10) / 10.0);
+                    /* 综合分按现行口径重算：历史期用当期客观、满意度，处置与活动取本期实时值（历史未留存） */
+                    JsonNode oa = ro.get("obj"), sa = ro.get("sat");
+                    if (oa instanceof com.fasterxml.jackson.databind.node.ArrayNode oarr && sa instanceof com.fasterxml.jackson.databind.node.ArrayNode sarr) {
+                        com.fasterxml.jackson.databind.node.ArrayNode ca = ro.putArray("comp");
+                        for (int i = 0; i < oarr.size(); i++) {
+                            double v = (oarr.get(i).asDouble() * wo + sarr.get(i).asDouble() * ws + handle * wh + act * wa) / wsum;
+                            ca.add(Math.round(v * 10) / 10.0);
+                        }
+                    }
                 }
             }
             return root;
@@ -322,6 +331,7 @@ public class BootstrapService {
         m.put("order", e.getOrder());
         m.put("text", e.getText());
         m.put("ai", e.getAi());
+        m.put("aiEngine", e.getAiEngine() == null ? "" : e.getAiEngine());
         m.put("suggest", e.getSuggest());
         m.put("photos", parsePhotos(e.getPhotos()));
         m.put("uid", e.getUid());
@@ -376,6 +386,9 @@ public class BootstrapService {
         m.put("totalDays", o.getTotalDays());
         m.put("photos", parsePhotos(o.getPhotos()));
         m.put("afterPhotos", parsePhotos(o.getAfterPhotos()));
+        m.put("afterCheck", o.getAfterCheck() == null ? "" : o.getAfterCheck());
+        m.put("afterCheckPassed", o.getAfterCheckPassed());
+        m.put("afterCheckEngine", o.getAfterCheckEngine() == null ? "" : o.getAfterCheckEngine());
         m.put("careNote", o.getCareNote() == null ? "" : o.getCareNote());
         m.put("careTags", o.getCareTags() == null || o.getCareTags().isBlank() ? List.of() : List.of(o.getCareTags().split(",")));
         return m;

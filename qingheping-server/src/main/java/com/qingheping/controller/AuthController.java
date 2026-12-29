@@ -15,17 +15,21 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.qingheping.service.CaptchaService captchaService;
 
     /** 账号密码登录：成功后返回会话令牌 token */
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody Map<String, String> body) {
+        if (!captchaService.verify(body.get("captchaId"), body.get("captcha"))) {
+            return Map.of("ok", false, "message", "验证码不正确或已过期，请重新输入", "captcha", true);
+        }
         return authService.login(body.get("client"), body.get("account"), body.get("password"));
     }
 
-    /** 模拟扫码登录：社区工作台优先进入「社区工作者」岗位账号 */
-    @PostMapping("/qr-login")
-    public Map<String, Object> qrLogin(@RequestBody Map<String, String> body) {
-        return authService.qrLogin(body.get("client"));
+    /** 图形验证码 */
+    @GetMapping("/captcha")
+    public Map<String, Object> captcha() {
+        return captchaService.create();
     }
 
     /** 仅社区端（居民入口）开放人员注册，注册成功直接落库 qh_account 并签发令牌 */

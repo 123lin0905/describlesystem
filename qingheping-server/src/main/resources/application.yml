@@ -41,13 +41,15 @@ spring:
 # 现场照片本地上传目录（相对启动目录，映射为 /uploads/**）
 qingheping:
   upload-dir: ./uploads
-  # 大模型情绪识别：硅基流动 SiliconFlow（OpenAI 兼容接口）。
+  # 大模型（场景识别、情绪识别、整改比对、各端助手）：硅基流动 SiliconFlow（OpenAI 兼容接口）。
   # 密钥不要提交到仓库：用环境变量 QH_LLM_API_KEY，或写在启动目录的 qh-secret.properties（已加入 .gitignore）里：qingheping.llm.api-key=你的key
   # 未配置密钥或调用失败时自动使用规则引擎
   llm:
     base-url: ${QH_LLM_BASE_URL:https://api.siliconflow.cn/v1}
     api-key: ${QH_LLM_API_KEY:}
     model: ${QH_LLM_MODEL:deepseek-ai/DeepSeek-V3.2}
+    # 带照片的识别与整改前后比对使用视觉模型
+    vision-model: ${QH_LLM_VISION_MODEL:Qwen/Qwen3-VL-32B-Instruct}
     timeout-seconds: 12
 
 logging:
