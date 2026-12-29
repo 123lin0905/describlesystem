@@ -11,6 +11,7 @@ qingheping-server/uploads_*/
 /report/
 *.docx
 *.pdf
+!qingheping-server/src/main/resources/static/docs/*.pdf
 ~$*
 
 # IDE, editor & workspace metadata

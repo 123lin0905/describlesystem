@@ -175,7 +175,7 @@
           <div class="kpi">
             <div class="kpi-top"><span class="kpi-label">客观评价均分</span><span class="kpi-ic"><svg class="ic ic-16"><use href="#i-layers"></use></svg></span></div>
             <div class="kpi-val"><span id="kpiObj" data-count="80.3" data-dec="1">80.3</span><span class="unit">分</span></div>
-            <div class="kpi-foot"><span id="kpiObjFoot">14 项指标加权 · 高笋塘 90.2 领先</span></div>
+            <div class="kpi-foot"><span id="kpiObjFoot">16 项指标加权 · 高笋塘 90.2 领先</span></div>
             <svg class="kpi-spark" data-spark="" data-color="#0E9E8C" viewBox="0 0 84 34"></svg>
           </div>
           <div class="kpi">
@@ -239,7 +239,7 @@
           <div class="col-8">
             <div class="card">
               <div class="card-h">
-                <div><div class="card-title">指标热力矩阵</div><div class="card-sub">6 个社区 × 14 项客观指标 · 颜色越深表示得分越高，悬停查看明细</div></div>
+                <div><div class="card-title">指标热力矩阵</div><div class="card-sub">6 个社区 × 16 项客观指标 · 颜色越深表示得分越高，悬停查看明细</div></div>
                 <div class="card-tools"><span class="tag tag-teal">2026Q4</span></div>
               </div>
               <div class="card-b">
@@ -326,16 +326,17 @@
         <div class="page-head">
           <div>
             <h1>指标配置</h1>
-            <p>三章十四项指标 · 权重合计 100 分<span class="sep"></span>当前版本 v2026.4，依据《成都市社区发展治理促进条例》</p>
+            <p>三章十六项指标 · 权重合计 100 分<span class="sep"></span>依据《成都市社区发展治理促进条例》《成都市“十四五”城乡社区发展治理规划》等 4 份文件</p>
           </div>
           <div class="head-actions">
+            <button class="btn btn-outline" id="indRefsBtn"><svg class="ic"><use href="#i-file"></use></svg>依据文件</button>
             <button class="btn btn-outline" id="indVersionBtn"><svg class="ic"><use href="#i-clock"></use></svg>版本记录</button>
             <button class="btn btn-primary" id="indPublishBtn"><svg class="ic"><use href="#i-check"></use></svg>发布新版本</button>
           </div>
         </div>
         <div class="ind-layout">
           <div class="card">
-            <div class="card-h"><div><div class="card-title">指标体系</div><div class="card-sub">发展 30 分 · 治理 40 分 · 服务 30 分</div></div><div class="card-tools"><span class="tag tag-gray">14 项</span></div></div>
+            <div class="card-h"><div><div class="card-title">指标体系</div><div class="card-sub">发展 30 分 · 治理 40 分 · 服务 30 分</div></div><div class="card-tools"><span class="tag tag-gray">16 项</span></div></div>
             <div class="card-b"><div class="tree" id="indTree"></div></div>
           </div>
           <div class="card">
@@ -426,7 +427,7 @@
           <div class="card qa-main">
             <div class="qa-main-h">
               <span class="qa-bot"><svg class="ic ic-20"><use href="#i-sparkles"></use></svg></span>
-              <div><b>青禾评 · 评价知识助手</b><span>已加载《客观指标 14 项》《满意度六微指数》《社区评分快照》《采集模板》· 关键词匹配（非大模型）</span></div>
+              <div><b>青禾评 · 评价知识助手</b><span>已加载《客观指标 16 项》《满意度六微指数》《社区评分快照》《采集模板》· 关键词匹配（非大模型）</span></div>
             </div>
             <div class="qa-chat" id="qaChat"></div>
             <div class="qa-chips" id="qaChips"></div>
@@ -546,7 +547,7 @@
     </div>
     <div class="bs-bottom">
       <div class="bs-kpi"><div class="kl"><i></i>综合得分 · 区均</div><div class="kv" id="bsKpiComp">76.3<small>分</small></div><div class="kd"><em>实时</em>四维加权</div></div>
-      <div class="bs-kpi"><div class="kl"><i></i>客观本底均分</div><div class="kv" id="bsKpiObj">80.3<small>分</small></div><div class="kd"><em>55%</em>14 项加权</div></div>
+      <div class="bs-kpi"><div class="kl"><i></i>客观本底均分</div><div class="kv" id="bsKpiObj">80.3<small>分</small></div><div class="kd"><em>55%</em>16 项加权</div></div>
       <div class="bs-kpi"><div class="kl"><i></i>满意度均分</div><div class="kv" id="bsKpiSat">79.9<small>分</small></div><div class="kd"><em>20%</em>实时样本</div></div>
       <div class="bs-kpi"><div class="kl"><i></i>待处理工单</div><div class="kv" id="bsTodo">8<small>单</small></div><div class="kd"><em class="down">紧急 2 单</em>待响应</div></div>
       <div class="bs-kpi"><div class="kl"><i></i>指标关联边</div><div class="kv">30<small>条</small></div><div class="kd">6 社区 × 5 关联</div></div>
@@ -619,7 +620,7 @@
         <h1 id="loginH1">让每一条评价<br>都有<em>回音</em></h1>
         <p id="loginP">多模态识别、指标化评价、工单化整改、复评闭环——用一套可信的口径，把社区治理的“体感”和“数据”对齐。</p>
         <div class="login-points" id="loginPoints">
-          <span><svg class="ic"><use href="#i-check"></use></svg>三章十四项客观指标</span>
+          <span><svg class="ic"><use href="#i-check"></use></svg>三章十六项客观指标</span>
           <span><svg class="ic"><use href="#i-check"></use></svg>满意度六微指数</span>
           <span><svg class="ic"><use href="#i-check"></use></svg>评价—整改—复评闭环</span>
         </div>

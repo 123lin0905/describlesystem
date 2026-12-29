@@ -37,7 +37,7 @@ import java.util.Map;
  * 社区综合评价（实时）：
  * 综合分 = 客观本底 × 55% + 居民满意度 × 20% + 处置响应 × 15% + 活动参与 × 10%。
  * <p>
- * - 客观本底：2026Q4 评价批次的十四项客观指标加权得分（评价批次快照）；
+ * - 客观本底：2026Q4 评价批次的十六项客观指标加权得分（评价批次快照）；
  * - 居民满意度：qh_satisfaction_rating 实时样本按六微指数权重折算百分制，无实时样本时回落快照满意度；
  * - 处置响应：qh_work_order 按状态赋分（已办结 100 / 待复评 90 / 办理中 75 / 待响应 60）取平均，无工单按 85 分中性分计；
  * - 活动参与：20 分基础 + 活动覆盖（场次 × 8，上限 40）+ 报名参与（人次 × 10，上限 40）。
@@ -165,7 +165,7 @@ public class CommunityScoreService {
                 sat = round1(c.getSat());
             }
 
-            /* 客观本底：按当前指标权重对 14 项快照分实时加权（指标配置页改权重后总分、等级、排名同步变化） */
+            /* 客观本底：按当前指标权重对全部指标快照分实时加权（指标配置页改权重后总分、等级、排名同步变化） */
             double sumSW = 0, sumW = 0;
             for (CommunityIndicatorScore s : comIndRepo.findByCommunityId(cid)) {
                 Indicator it = inds.stream().filter(x -> x.getCode().equals(s.getCode())).findFirst().orElse(null);
@@ -205,7 +205,7 @@ public class CommunityScoreService {
             m.put("satV", satV);
 
             Map<String, Object> parts = new LinkedHashMap<>();
-            parts.put("obj", part(obj, W_OBJ, "snapshot", "2026Q4 评价批次 · 14 项指标", Map.of()));
+            parts.put("obj", part(obj, W_OBJ, "snapshot", "2026Q4 评价批次 · " + inds.size() + " 项指标", Map.of()));
             parts.put("sat", part(sat, W_SAT, satLive ? "live" : "snapshot",
                     satLive ? "居民实时样本 " + ratingSamples.getOrDefault(cid, 0) + " 份" : "暂无实时样本 · 使用快照",
                     Map.of("samples", ratingSamples.getOrDefault(cid, 0))));
@@ -245,7 +245,7 @@ public class CommunityScoreService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("weights", weights);
         out.put("formula", "综合分 = 客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%");
-        out.put("note", "满意度、处置响应、活动参与按 MySQL 实时数据计算；客观本底为 2026Q4 评价批次快照（14 项指标）");
+        out.put("note", "满意度、处置响应、活动参与按 MySQL 实时数据计算；客观本底为 2026Q4 评价批次快照（" + indicatorRepo.count() + " 项指标）");
         out.put("generatedAt", LocalDateTime.now().format(TS));
         out.put("items", items);
         return out;

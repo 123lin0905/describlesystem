@@ -316,7 +316,7 @@ function syncDashKpis() {
   const set = (id, val, dec = 1) => { const el = $('#' + id); if (!el) return; el.dataset.count = val; el.textContent = Number(val).toFixed(dec); };
   set('kpiComp', AVG.comp); set('kpiObj', AVG.obj); set('kpiSat', AVG.sat); set('kpiTodo', pendingCount(), 0);
   const f = $('#kpiCompFoot'); if (f) f.textContent = '实时口径 · 客观 55% + 满意度 20% + 处置 15% + 活动 10%';
-  const o = $('#kpiObjFoot'); if (o) o.textContent = `14 项指标加权 · ${COMMUNITIES[0].short} ${COMMUNITIES[0].obj.toFixed(1)} 领先`;
+  const o = $('#kpiObjFoot'); if (o) o.textContent = `16 项指标加权 · ${COMMUNITIES[0].short} ${COMMUNITIES[0].obj.toFixed(1)} 领先`;
   const s = $('#kpiSatFoot'); if (s) s.textContent = `实时满意度样本 ${RATINGS.length} 份 · 较客观${AVG.sat >= AVG.obj ? '高' : '低'} ${Math.abs(AVG.sat - AVG.obj).toFixed(1)} 分`;
   const t = $('#kpiTodoFoot'); if (t) t.textContent = `待响应 ${orders.filter(o => o.status === '待响应').length} 单 · 其中紧急 ${orders.filter(o => o.status === '待响应' && o.urgent === '紧急').length} 单`;
 }
@@ -896,8 +896,44 @@ function renderIndEdit() {
     <div class="field full"><label>观测点</label><textarea class="textarea" id="indObs" rows="3">${esc(it.obs)}</textarea></div>
     <div class="field full"><label>评价口径说明</label><textarea class="textarea" id="indRule" rows="2">依据《成都市社区发展治理促进条例》${it.clause}；按观测点逐项核验，原始值按采集模板填报后折算为百分制得分。</textarea></div>
   </div>
-  <div class="ind-actions"><button class="btn btn-primary" data-ind-save>${ic('check')}保存修改</button><button class="btn btn-outline" data-ind-reset>${ic('refresh')}重置</button></div>`;
+  <div class="ind-actions"><button class="btn btn-primary" data-ind-save>${ic('check')}保存修改</button><button class="btn btn-outline" data-ind-reset>${ic('refresh')}重置</button><button class="btn btn-outline" data-refs-open>${ic('file')}查看依据文件</button></div>
+  <div class="ind-refs" id="indRefs"><div class="ind-refs-h">政策依据</div><p class="ind-refs-empty">正在加载依据原文…</p></div>`;
   syncWeightField();
+  renderIndRefs(it.code);
+}
+
+/* ---------- 指标依据文件：原文收录在 static/docs/，对照关系在 docs/refs.json ---------- */
+let REFS = null;
+function loadRefs() {
+  if (REFS) return Promise.resolve(REFS);
+  return fetch('docs/refs.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => (REFS = j));
+}
+function refDoc(id) { return (REFS && REFS.docs.find(d => d.id === id)) || null; }
+function refCiteHtml(c) {
+  const d = refDoc(c.doc); if (!d) return '';
+  return `<div class="ref-cite"><div class="ref-cite-h"><span class="ref-no">${d.no}</span><b>《${esc(d.title)}》</b><span class="tag tag-gray">${esc(c.loc)}</span><a class="ref-open" href="${d.file}" target="_blank" rel="noopener">打开原文</a></div><p>${esc(c.text).replace(/\n/g, '<br>')}</p></div>`;
+}
+function renderIndRefs(code) {
+  const box = $('#indRefs'); if (!box) return;
+  loadRefs().then(() => {
+    if (!$('#indRefs') || state.ind.sel && state.ind.sel !== code && indList.some(i => i.code === state.ind.sel)) return;
+    const cites = (REFS.cites && REFS.cites[code]) || [];
+    $('#indRefs').innerHTML = `<div class="ind-refs-h">政策依据 · ${cites.length} 处原文<span>点“打开原文”查看完整文件</span></div>` +
+      (cites.length ? cites.map(refCiteHtml).join('') : '<p class="ind-refs-empty">该指标暂无收录的依据原文。</p>');
+  }).catch(err => { const b = $('#indRefs'); if (b) b.innerHTML = `<p class="ind-refs-empty">依据文件加载失败：${esc(err.message)}</p>`; });
+}
+function openRefsModal() {
+  loadRefs().then(() => {
+    const docs = REFS.docs.map(d => `<tr><td><span class="pm-no">${d.no}</span><b style="font-family:var(--font);font-size:13px">《${esc(d.title)}》</b><div class="ref-sub">${esc(d.issuer)} · ${esc(d.date)} · ${esc(d.type)}</div><div class="ref-sub">用于：${esc(d.role)}</div></td><td style="white-space:nowrap;text-align:right"><a class="btn btn-outline btn-sm" href="${d.file}" target="_blank" rel="noopener">打开 PDF</a>${d.url ? `<div><a class="ref-src" href="${d.url}" target="_blank" rel="noopener">官方来源</a></div>` : ''}</td></tr>`).join('');
+    const rows = indList.map(it => {
+      const cs = (REFS.cites[it.code] || []);
+      return `<tr><td><code>${it.code}</code> ${esc(it.name)}</td><td>${cs.map(c => { const d = refDoc(c.doc); return d ? `${d.no} ${esc(c.loc)}` : ''; }).join('；')}</td></tr>`;
+    }).join('') + `<tr><td><code>S1–S6</code> 满意度六微指数</td><td>${(REFS.cites.SAT || []).map(c => { const d = refDoc(c.doc); return d ? `${d.no} ${esc(c.loc)}` : ''; }).join('；')}</td></tr>`;
+    openPubModal(`<div class="pm-head"><span class="pm-eyebrow">${ic('file')}指标体系 ${esc(REFS.version)} · 依据文件</span><h3>评价指标引用的政策文件</h3><p>全部指标均来自成都市现行公开文件，原文 PDF 已随系统打包，可离线查看。各社区得分为演示数据，非官方测评结果。</p></div>
+      <table class="pm-table" style="margin-top:14px"><thead><tr><th>文件</th><th class="num">查看</th></tr></thead><tbody>${docs}</tbody></table>
+      <div class="ref-sec">指标 × 依据条款对照</div>
+      <table class="pm-table"><thead><tr><th style="width:42%">指标</th><th>依据（文件编号 + 条款）</th></tr></thead><tbody>${rows}</tbody></table>`);
+  }).catch(err => toast('依据文件加载失败：' + err.message, { warn: true }));
 }
 function syncWeightField() {
   const num = $('#indWeightInput'), rng = $('#indWeightRange');
@@ -926,7 +962,7 @@ function renderIndWeight(list, preview) {
       <p>${items.map(i => `${i.name} ${i.weight}`).join(' · ')}</p></div>`;
   }).join('')}</div>
   <div class="ws-bar">${CHAPTERS.map(ch => `<i style="width:${total ? cw(ch.key) / total * 100 : 0}%;background:${ch.color}"></i>`).join('')}</div>
-  <div class="ws-total"><span>权重合计 · 发展 ${+cw('A').toFixed(1)} + 治理 ${+cw('B').toFixed(1)} + 服务 ${+cw('C').toFixed(1)} = <b>${+total.toFixed(1)} 分</b>${total !== 100 ? '（应为 100 分，请调整）' : '（校验通过）'}${preview ? ' · 预览中，保存后生效' : ''}</span><span>当前版本 ${META.version} · 14 项指标</span></div>`;
+  <div class="ws-total"><span>权重合计 · 发展 ${+cw('A').toFixed(1)} + 治理 ${+cw('B').toFixed(1)} + 服务 ${+cw('C').toFixed(1)} = <b>${+total.toFixed(1)} 分</b>${total !== 100 ? '（应为 100 分，请调整）' : '（校验通过）'}${preview ? ' · 预览中，保存后生效' : ''}</span><span>当前版本 ${META.version} · 16 项指标</span></div>`;
   $('#indWeight').innerHTML = html;
 }
 function saveIndicator() {
@@ -1005,7 +1041,7 @@ function renderCommunity() {
     <div class="grid-12 mt-20">
       <div class="col-7">
         <div class="card com-bars-card">
-          <div class="card-h"><div><div class="card-title">十四项客观指标</div><div class="card-sub">按得分升序 · 橙色竖线为区均 · 加权合计 ${c.obj.toFixed(1)} 分</div></div><div class="card-tools"><button class="btn btn-sm btn-outline" data-com-switch="prev">${ic('chevron-left')}</button><button class="btn btn-sm btn-outline" data-com-switch="next">${ic('chevron-right')}</button></div></div>
+          <div class="card-h"><div><div class="card-title">十六项客观指标</div><div class="card-sub">按得分升序 · 橙色竖线为区均 · 加权合计 ${c.obj.toFixed(1)} 分</div></div><div class="card-tools"><button class="btn btn-sm btn-outline" data-com-switch="prev">${ic('chevron-left')}</button><button class="btn btn-sm btn-outline" data-com-switch="next">${ic('chevron-right')}</button></div></div>
           <div class="card-b">${bars}
             <div class="bars-foot">
               <span class="lg"><i style="background:linear-gradient(90deg,#F6A58E,#EF6A4C)"></i>低于区均 ≥2 分</span>
@@ -1105,7 +1141,7 @@ function renderAnalysis() {
       <div class="card-b"><div class="vbars">${chart2}</div>
       <div class="vlegend"><span><i style="background:#0E9E8C"></i>客观</span><span><i style="background:#3B82F6"></i>满意度</span><span><i style="background:#8B5CF6"></i>综合</span></div>
       <div class="ai-suggest mt-12">${ic('sparkles', 'ic-16')}<div>老旧院落类（新桥、工人村、荷花池）客观均分 ${groups[2].obj.toFixed(1)}，满意度却达 ${groups[2].sat.toFixed(1)}；商品房类客观 ${groups[0].obj.toFixed(1)} 领先，满意度 ${groups[0].sat.toFixed(1)} 反而垫底，呈现明显的「硬件—体感」倒挂。</div></div></div></div>
-    <div class="card ana-card"><div class="card-h"><div><div class="card-title">十四项指标短板排行</div><div class="card-sub">区均得分升序 · 橙色为低于综合区均的指标</div></div></div>
+    <div class="card ana-card"><div class="card-h"><div><div class="card-title">十六项指标短板排行</div><div class="card-sub">区均得分升序 · 橙色为低于综合区均的指标</div></div></div>
       <div class="card-b">${chart3}</div></div>
     <div class="card ana-card"><div class="card-h"><div><div class="card-title">客观—满意度四象限</div><div class="card-sub">横轴客观得分，纵轴满意度得分 · 点内数字为 客观/满意度</div></div></div>
       <div class="card-b">${scatter}
@@ -1144,7 +1180,7 @@ function buildReport(tpl) {
       <h2>五、公开事实与档案</h2>
       ${c.facts.map(f => `<div class="report-issue" style="border-left-color:var(--teal)"><h4>${f.title}<code style="background:var(--teal-l);color:var(--teal-d)">${f.date}</code></h4><p>${f.summary}（来源：${f.src}，为历史公开报道摘录，不折算为本季度得分。）</p></div>`).join('')}
       <h2>六、数据说明</h2>
-      <p>本报告综合分口径：客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%。其中满意度、处置响应、活动参与来自 MySQL 实时业务记录，客观本底（14 项指标）与户数、建成年份仍为 2026Q4 演示快照/填充值，正式使用前需按采集模板完成原始值填报与人工核验。</p>` };
+      <p>本报告综合分口径：客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%。其中满意度、处置响应、活动参与来自 MySQL 实时业务记录，客观本底（16 项指标）与户数、建成年份仍为 2026Q4 演示快照/填充值，正式使用前需按采集模板完成原始值填报与人工核验。</p>` };
   }
   if (tpl === 'weak') {
     const rows = d.lowest.slice(0, 6).map((m, i) => {
@@ -1153,16 +1189,16 @@ function buildReport(tpl) {
       const best = COMMUNITIES.map(c => ({ c, v: c.ind[m.code] })).sort((a, b) => b.v - a.v)[0];
       return `<div class="report-issue"><h4><code>0${i + 1}</code>${m.code} ${m.name}<span class="tag tag-gray">权重 ${it.weight} 分 · 区均 ${m.mean.toFixed(1)}</span></h4><p>最低 ${worst.c.name} ${worst.v} 分，最高 ${best.c.name} ${best.v} 分，极差 ${best.v - worst.v} 分。${ADVICE_MAP[m.code]}</p></div>`;
     }).join('');
-    return { title: `十四项客观指标短板分析（2026 年第四季度）`, meta, html: `
+    return { title: `十六项客观指标短板分析（2026 年第四季度）`, meta, html: `
       <h2>一、总体判断</h2>
-      <p>14 项指标区均介于 ${d.lowest[0].mean.toFixed(1)}—${d.highest.mean.toFixed(1)} 分之间，整体差距不大但短板集中：<strong>${d.lowest[0].name}</strong>（${d.lowest[0].mean.toFixed(1)}）、<strong>${d.lowest[1].name}</strong>（${d.lowest[1].mean.toFixed(1)}）、<strong>${d.lowest[2].name}</strong>（${d.lowest[2].mean.toFixed(1)}）位列倒数前三，且权重合计 ${[0, 1, 2].reduce((a, i) => a + IND_MAP[d.lowest[i].code].weight, 0)} 分，对综合分影响直接。</p>
+      <p>16 项指标区均介于 ${d.lowest[0].mean.toFixed(1)}—${d.highest.mean.toFixed(1)} 分之间，整体差距不大但短板集中：<strong>${d.lowest[0].name}</strong>（${d.lowest[0].mean.toFixed(1)}）、<strong>${d.lowest[1].name}</strong>（${d.lowest[1].mean.toFixed(1)}）、<strong>${d.lowest[2].name}</strong>（${d.lowest[2].mean.toFixed(1)}）位列倒数前三，且权重合计 ${[0, 1, 2].reduce((a, i) => a + IND_MAP[d.lowest[i].code].weight, 0)} 分，对综合分影响直接。</p>
       <div class="pill-grid"><div class="pill-stat"><span>最低指标</span><b>${d.lowest[0].mean.toFixed(1)}<em>${d.lowest[0].name}</em></b></div><div class="pill-stat"><span>最高指标</span><b>${d.highest.mean.toFixed(1)}<em>${d.highest.name}</em></b></div><div class="pill-stat"><span>低于 80 分指标</span><b>${d.lowest.filter(x => x.mean < 80).length}<em>项</em></b></div><div class="pill-stat"><span>极差</span><b>${(d.highest.mean - d.lowest[0].mean).toFixed(1)}<em>分</em></b></div></div>
       <h2>二、短板指标明细</h2>
       ${rows}
       <h2>三、结构性发现</h2>
       <p>「${d.lowest[0].name}」与「${d.lowest[1].name}」均属发展章，且区均分低于其他章节，说明老旧院落改造、无障碍与适老化、便民服务可达性是当前最突出的共性短板；而「${d.highest.name}」区均 ${d.highest.mean.toFixed(1)} 分，是各社区表现最均衡的指标。</p>
       <h2>四、采集与核验建议</h2>
-      <p>上述结论基于演示评分快照，仅用于验证分析逻辑。正式评价前，应按《客观数据采集模板》补齐 6 社区 × 14 项共 84 行原始值、分母与采集日期，并对低于 80 分的指标开展现场核验。</p>` };
+      <p>上述结论基于演示评分快照，仅用于验证分析逻辑。正式评价前，应按《客观数据采集模板》补齐 6 社区 × 16 项共 96 行原始值、分母与采集日期，并对低于 80 分的指标开展现场核验。</p>` };
   }
   /* 季度综合评价报告 */
   const worstC1 = COMMUNITIES.map(c => ({ c, v: c.ind.C1 })).sort((a, b) => a.v - b.v)[0];
@@ -1175,8 +1211,8 @@ function buildReport(tpl) {
     <p>本季度 ${COMMUNITIES.length} 个社区综合得分区均 <strong>${AVG.comp.toFixed(1)}</strong> 分：客观本底均分 ${AVG.obj.toFixed(1)}、居民满意度均分 ${AVG.sat.toFixed(1)}、处置响应均分 ${mixAvg('handle').toFixed(1)}、活动参与均分 ${mixAvg('act').toFixed(1)}。分档看，优秀 ${gradeCount('优秀')} 个、良好 ${gradeCount('良好')} 个、合格 ${gradeCount('合格')} 个、待提升 ${gradeCount('待提升')} 个。</p>
     <div class="pill-grid"><div class="pill-stat"><span>综合均分</span><b>${AVG.comp.toFixed(1)}<em>分</em></b></div><div class="pill-stat"><span>客观均分</span><b>${AVG.obj.toFixed(1)}<em>分</em></b></div><div class="pill-stat"><span>满意度均分</span><b>${AVG.sat.toFixed(1)}<em>分</em></b></div><div class="pill-stat"><span>待处理工单</span><b>${pendingCount()}<em>单</em></b></div></div>
     <p>总榜依次为：${COMMUNITIES.map(c => `${c.name.replace('社区', '')} ${c.comp.toFixed(1)}（${c.grade}）`).join('、')}。<strong>${topC.name}</strong>以 ${topC.comp.toFixed(1)} 分居首（客观本底 ${topC.obj.toFixed(1)}、满意度 ${topC.sat.toFixed(1)}）；<strong>${lastC.name}</strong>综合 ${lastC.comp.toFixed(1)} 分居末位，等级「${lastC.grade}」。综合分随满意度提交、工单处置与活动报名实时变化。</p>
-    <h2>二、三章与十四项指标表现</h2>
-    <p>三章区均分别为：发展 <strong>${CH_AVG.A.toFixed(1)}</strong>、治理 <strong>${CH_AVG.B.toFixed(1)}</strong>、服务 <strong>${CH_AVG.C.toFixed(1)}</strong>，发展章相对偏弱。14 项指标中，「${d.highest.name}」区均最高（${d.highest.mean.toFixed(1)}），「${d.lowest[0].name}」最低（${d.lowest[0].mean.toFixed(1)}），其次为「${d.lowest[1].name}」（${d.lowest[1].mean.toFixed(1)}）和「${d.lowest[2].name}」（${d.lowest[2].mean.toFixed(1)}）。权重最高的「基本公共服务」（12 分）区均 ${indMean('C1').toFixed(1)} 分，其中${worstC1.c.name}仅 ${worstC1.v} 分，为全部社区×指标中的最低值。</p>
+    <h2>二、三章与十六项指标表现</h2>
+    <p>三章区均分别为：发展 <strong>${CH_AVG.A.toFixed(1)}</strong>、治理 <strong>${CH_AVG.B.toFixed(1)}</strong>、服务 <strong>${CH_AVG.C.toFixed(1)}</strong>，发展章相对偏弱。16 项指标中，「${d.highest.name}」区均最高（${d.highest.mean.toFixed(1)}），「${d.lowest[0].name}」最低（${d.lowest[0].mean.toFixed(1)}），其次为「${d.lowest[1].name}」（${d.lowest[1].mean.toFixed(1)}）和「${d.lowest[2].name}」（${d.lowest[2].mean.toFixed(1)}）。权重最高的「基本公共服务」（12 分）区均 ${indMean('C1').toFixed(1)} 分，其中${worstC1.c.name}仅 ${worstC1.v} 分，为全部社区×指标中的最低值。</p>
     <h2>三、满意度六微指数</h2>
     <p>六微指数区均依次为：${satLine}。${(() => {
       const lo = d.sats[0], hi = d.sats[d.sats.length - 1];
@@ -1198,7 +1234,7 @@ function buildReport(tpl) {
       <li><strong>先核数据再排名：</strong>按采集模板补齐 84 行客观原始值与 36 行满意度问卷汇总，完成人工核验后再对外发布正式评价结果。</li>
     </ol>
     <h2>六、数据说明</h2>
-    <p>本报告综合分口径：客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%。其中满意度、处置响应、活动参与来自 MySQL 实时业务记录；客观本底（14 项指标）与户数、建成年份仍为 2026Q4 演示快照/未核实填充值，「公开事实」为历史公开报道摘录。相关数据<strong>可用于演示与逻辑验证，不得作为正式社区排名或论文实证结论</strong>。</p>` };
+    <p>本报告综合分口径：客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%。其中满意度、处置响应、活动参与来自 MySQL 实时业务记录；客观本底（16 项指标）与户数、建成年份仍为 2026Q4 演示快照/未核实填充值，「公开事实」为历史公开报道摘录。相关数据<strong>可用于演示与逻辑验证，不得作为正式社区排名或论文实证结论</strong>。</p>` };
 }
 function renderReports() {
   $('#reportTpl').innerHTML = REPORT_TEMPLATES.map(t => `<div class="tpl-item ${state.reportTpl === t.id ? 'on' : ''}" data-tpl="${t.id}"><span class="tpl-ic">${ic(t.id === 'quarter' ? 'file' : t.id === 'profile' ? 'building' : 'chart')}</span><div><b>${t.name}</b><span>${t.desc}</span></div></div>`).join('');
@@ -1239,7 +1275,7 @@ function toggleReport() { state.reportOpen = !state.reportOpen; applyReportOpen(
    知识问答
    ========================================================================== */
 function initQA() {
-  state.qa.msgs = [{ role: 'ai', html: `你好，我是<strong>青禾评评价知识助手</strong>（关键词匹配知识库，非大模型）。已加载三章十四项客观指标、满意度六微指数、采集模板与实时综评口径；其中「综合分怎么算」「等级如何划分」按当前数据库实时分数生成答案。<br>可以问我：综合分怎么算、指标权重如何分配、六微指数有哪些、当前数据能否用于真实排名。` }];
+  state.qa.msgs = [{ role: 'ai', html: `你好，我是<strong>青禾评评价知识助手</strong>（关键词匹配知识库，非大模型）。已加载三章十六项客观指标、满意度六微指数、采集模板与实时综评口径；其中「综合分怎么算」「等级如何划分」按当前数据库实时分数生成答案。<br>可以问我：综合分怎么算、指标权重如何分配、六微指数有哪些、当前数据能否用于真实排名。` }];
   state.qa.sources = KB[0].sources; state.qa.cases = KB[0].cases;
   renderQA();
   $('#qaChips').innerHTML = KB_SUGGESTIONS.map(q => `<button class="qa-chip" data-qa-ask="${esc(q)}">${q}</button>`).join('');
@@ -1679,11 +1715,11 @@ function renderSettings(tab) {
         <div class="dq-card"><span>社区活动</span><b>${ACTIVITIES.length}<em>场 · ${signups} 人次</em></b><p>qh_activity / qh_activity_signup · 发布、下架、报名实时写库</p></div>
         <div class="dq-card"><span>满意度实时样本</span><b>${RATINGS.length}<em>份</em></b><p>qh_satisfaction_rating · 同一居民同社区重复提交按最新一份覆盖</p></div>
       </div>
-      <div class="notice" style="margin-top:14px">${ic('alert', 'ic-16')}<div><b>真实性提示：</b>客观本底 14 项 × 6 社区 = ${objs} 行为 2026Q4 预置快照（权重修改会实时重算加权结果，但指标得分本身需按采集模板补录原始值并人工核验）；户数与建成年份为演示填充值；公开事实为历史公开报道摘录，不折算为本季度得分。</div></div>
+      <div class="notice" style="margin-top:14px">${ic('alert', 'ic-16')}<div><b>真实性提示：</b>客观本底 16 项 × 6 社区 = ${objs} 行为 2026Q4 预置快照（权重修改会实时重算加权结果，但指标得分本身需按采集模板补录原始值并人工核验）；户数与建成年份为演示填充值；公开事实为历史公开报道摘录，不折算为本季度得分。</div></div>
       <div class="sec-title" style="font-size:13.5px;font-weight:650;margin:18px 0 8px">数据来源清单（实时读取当前记录数）</div>
       <table class="tbl"><thead><tr><th>数据项</th><th>MySQL 表</th><th>当前记录数</th><th>状态</th></tr></thead><tbody>
         <tr><td>社区档案</td><td><code>qh_community</code></td><td class="num">${COMMUNITIES.length}</td><td><span class="tag tag-amber">预置</span></td></tr>
-        <tr><td>指标定义（14 项）</td><td><code>qh_indicator</code></td><td class="num">${INDICATORS.length}</td><td><span class="tag tag-teal">可配置 · 实时生效</span></td></tr>
+        <tr><td>指标定义（16 项）</td><td><code>qh_indicator</code></td><td class="num">${INDICATORS.length}</td><td><span class="tag tag-teal">可配置 · 实时生效</span></td></tr>
         <tr><td>客观指标得分（快照）</td><td><code>qh_community_indicator</code></td><td class="num">${objs}</td><td><span class="tag tag-amber">2026Q4 快照</span></td></tr>
         <tr><td>居民评价</td><td><code>qh_evaluation</code></td><td class="num">${EVALS.length}</td><td><span class="tag tag-green">实时</span></td></tr>
         <tr><td>工单</td><td><code>qh_work_order</code></td><td class="num">${ORDERS.length}</td><td><span class="tag tag-green">实时</span></td></tr>
@@ -2269,7 +2305,7 @@ function scoreBoardHtml(c) {
   }).join('');
   const diff = c.comp - AVG.comp;
   const formula = (SCORE_MODEL && SCORE_MODEL.formula) || '综合分 = 客观本底×55% + 居民满意度×20% + 处置响应×15% + 活动参与×10%';
-  const note = (SCORE_MODEL && SCORE_MODEL.note) || '满意度、处置响应、活动参与按 MySQL 实时数据计算；客观本底为 2026Q4 评价批次快照（14 项指标）';
+  const note = (SCORE_MODEL && SCORE_MODEL.note) || '满意度、处置响应、活动参与按 MySQL 实时数据计算；客观本底为 2026Q4 评价批次快照（16 项指标）';
   const stamp = (SCORE_MODEL && SCORE_MODEL.generatedAt) ? SCORE_MODEL.generatedAt.slice(11, 16) : '';
   return `<div class="card rw-card rw-eval" id="rsScoreCard" style="margin-top:18px">
     <div class="card-h">
@@ -2379,7 +2415,7 @@ function renderResident() {
     <div class="col-7">
       <div class="card rw-card" id="rsReportCard">
         <div class="card-h">
-          <div><div class="card-title">随手拍上报</div><div class="card-sub">拍照 + 文字描述，AI 自动识别场景并映射到 14 项客观指标</div></div>
+          <div><div class="card-title">随手拍上报</div><div class="card-sub">拍照 + 文字描述，AI 自动识别场景并映射到 16 项客观指标</div></div>
           <span class="tag tag-teal">社区端 · 输入端</span>
         </div>
         <div class="card-b rw-report">
@@ -2463,7 +2499,7 @@ function renderResident() {
             <span class="rw-rep-tag">${ic('file')}季度综合评价报告 · 2026Q4</span>
             <b>金牛区社区治理评价 · 2026 年第四季度报告</b>
             <p>覆盖全区 6 个“创特色”社区，含综合得分、客观指标与满意度构成及社区排名；居民可在线查看公开摘要，完整报告与指标明细由区级总评端发布。</p>
-            <div class="rw-rep-meta"><span>${ic('layers')}6 个社区</span><span>${ic('target')}14 项指标</span><span>${ic('star')}六微指数</span><span>${ic('check')}评价—整改—复评闭环</span></div>
+            <div class="rw-rep-meta"><span>${ic('layers')}6 个社区</span><span>${ic('target')}16 项指标</span><span>${ic('star')}六微指数</span><span>${ic('check')}评价—整改—复评闭环</span></div>
           </div>
           ${fact ? `<div class="rw-fact rw-fact-card"><span class="src">${fact.date} · ${fact.src}</span><b>${fact.title}</b><p>${fact.summary}</p><em>${fact.tag}</em></div>` : ''}
         </div>
@@ -2694,7 +2730,7 @@ function openPubReport() {
       <thead><tr><th>社区</th><th class="num">综合得分</th><th>等级</th><th class="num">客观本底（${W.obj}%）</th><th class="num">满意度（${W.sat}%）</th><th class="num">处置响应（${W.handle}%）</th><th class="num">活动参与（${W.act}%）</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div class="pm-note">公开摘要展示综合得分、等级及四维构成，数据来自同一个 MySQL 库并随业务实时更新，供居民查阅与监督；三章十四项指标明细、短板诊断与整改建议在区级总评端季度报告中查看。</div>
+    <div class="pm-note">公开摘要展示综合得分、等级及四维构成，数据来自同一个 MySQL 库并随业务实时更新，供居民查阅与监督；三章十六项指标明细、短板诊断与整改建议在区级总评端季度报告中查看。</div>
     <div class="pm-foot"><button type="button" class="btn btn-primary btn-sm" data-pm-close="1">我知道了</button></div>
   `);
 }
@@ -3174,11 +3210,12 @@ function bindEvents() {
     if (hit('#comExportBtn')) { exportCsv('community'); return; }
     if (hit('#dashReportBtn')) { state.reportTpl = 'quarter'; state.reportOpen = false; navigate('reports'); return; }
     if (hit('#comReportBtn')) { state.reportTpl = 'profile'; state.reportCom = state.com; state.reportOpen = false; navigate('reports'); return; }
-    if (hit('#indVersionBtn')) { toast('指标版本：v2026.4（当前）· v2026.3（2026-09）· v2026.2（2026-06）'); return; }
+    if (hit('#indVersionBtn')) { toast('指标版本：v2026.5（当前，新增 B7 住宅小区治理、C5 特殊群体关爱服务）· v2026.4（2026-12）· v2026.3（2026-09）'); return; }
+    if (hit('#indRefsBtn') || hit('[data-refs-open]')) { openRefsModal(); return; }
     if (hit('#indPublishBtn')) {
       const total = CHAPTERS.reduce((a, ch) => a + chapterWeight(ch.key), 0);
       if (Math.abs(total - 100) > 1e-6) { toast(`权重合计 ${total} 分，须调整为 100 分后才能发布`, { warn: true }); return; }
-      const curV = (IND_VERSION && IND_VERSION.version) || META.version || 'v2026.4';
+      const curV = (IND_VERSION && IND_VERSION.version) || META.version || 'v2026.5';
       const mt = /^v(\d{4})\.(\d+)$/.exec(curV);
       const nextV = mt ? `v${mt[1]}.${Number(mt[2]) + 1}` : curV + '.1';
       const now = new Date(); const p = n => String(n).padStart(2, '0');

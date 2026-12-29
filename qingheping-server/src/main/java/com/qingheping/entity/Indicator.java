@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** 客观评价 14 项指标（权重合计 100 分） */
+/** 客观评价指标（v2026.5 共 16 项，权重合计 100 分） */
 @Entity
 @Table(name = "qh_indicator")
 @Getter

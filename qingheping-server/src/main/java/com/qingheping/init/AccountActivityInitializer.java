@@ -160,7 +160,7 @@ public class AccountActivityInitializer implements CommandLineRunner {
 
     private static final String KB_FORMULA = "综合得分采用「客观本底 + 实时业务数据」四维加权口径："
             + "<strong>综合分 = 55% × 客观本底 + 20% × 居民满意度 + 15% × 处置响应 + 10% × 活动参与</strong>。<br><br>"
-            + "· <strong>客观本底</strong>：三章十四项客观指标加权得分（2026Q4 评价批次快照，满分 100）；<br>"
+            + "· <strong>客观本底</strong>：三章十六项客观指标加权得分（2026Q4 评价批次快照，满分 100）；<br>"
             + "· <strong>居民满意度</strong>：居民在社区端提交的六微指数打星按权重折算为百分制，同一居民重复提交按最新一份覆盖；暂无实时样本时回落快照满意度；<br>"
             + "· <strong>处置响应</strong>：工单按状态赋分（已办结 100、待复评 90、办理中 75、待响应 60）取平均，无工单按 85 分中性分计；<br>"
             + "· <strong>活动参与</strong>：20 分基础 + 活动覆盖（场次 × 8，上限 40）+ 报名参与（人次 × 10，上限 40）。<br><br>"
@@ -173,9 +173,9 @@ public class AccountActivityInitializer implements CommandLineRunner {
             + "居民提交满意度、工作人员办结工单或社区发布活动后，分数与排名会随下一次读取立即变化。<i class=\"cite-ref\" data-src=\"s1\">[1]</i>";
 
     private static final String KB_AUTHENTIC = "<strong>综合分已按「客观快照 + 实时业务数据」实时计算</strong>：满意度、处置响应、活动参与三项来自 MySQL 中的真实记录；"
-            + "但其中的<strong>客观本底（14 项指标）仍是 2026Q4 演示快照</strong>，户数、建成年份为未核实的演示填充值，「公开事实」为历史公开报道摘录。"
+            + "但其中的<strong>客观本底（16 项指标）仍是 2026Q4 演示快照</strong>，户数、建成年份为未核实的演示填充值，「公开事实」为历史公开报道摘录。"
             + "因此当前分数<strong>可用于演示与逻辑验证，不得作为正式社区排名或论文实证结论</strong>；"
-            + "正式使用前须按采集模板补齐 6 社区 × 14 项共 84 行客观原始值并完成人工核验。<i class=\"cite-ref\" data-src=\"s1\">[1]</i>";
+            + "正式使用前须按采集模板补齐 6 社区 × 16 项共 96 行客观原始值并完成人工核验。<i class=\"cite-ref\" data-src=\"s1\">[1]</i>";
 
     private void seedAccounts() {
         ensureAccount("admin@jinniucn", "林晓", "admin", "区级管理员", "qinghe2026", null, "林");
