@@ -853,7 +853,7 @@ function woAction(act, payload) {
     o.afterPhotos = photos;
     if (reply) o.reply = reply;
     else if (!o.reply) o.reply = '已完成现场处置，整改后照片已上传，问题点位已清理到位。';
-    toast(`已上传 ${photos.length} 张整改后照片，提交比对并进入居民复评`);
+    toast(`已上传 ${photos.length} 张整改后照片，正在与居民原图比对…`);
   } else if (act === 'confirm') {
     o.status = '已办结'; o.reviewed = nowStr(); o.confirmDays = 0;
     toast('居民已确认，工单办结、指标分已回写');
@@ -866,6 +866,7 @@ function woAction(act, payload) {
   if (act === 'close') { body.photos = o.afterPhotos || []; body.reply = o.reply || ''; }
   return apiSend('POST', '/api/orders/' + encodeURIComponent(o.id) + '/action', body).then(saved => {
     Object.assign(o, saved);
+    if (act === 'close' && saved && saved.afterCheck) toast(`照片比对${saved.afterCheckPassed === true ? '通过' : saved.afterCheckPassed === false ? '未通过' : '需人工复核'}：${saved.afterCheck}`, { warn: saved.afterCheckPassed === false });
     refreshScores();
     updateBadge();
     renderWorkOrderDetail(o);
@@ -3157,6 +3158,7 @@ function openWorkerDetail(id) {
     <div class="pm-block"><b>${ic('msg')}居民描述</b><p>${esc(o.rawText || '（无原始描述）')}</p></div>
     <div class="pm-block ai"><b>${ic('tool')}识别结果 · 把握 ${(o.aiConf || 0).toFixed(2)}</b><p>${esc(o.aiScene || '')}${o.aiSuggest ? ' · 建议：' + esc(o.aiSuggest) : ''}</p></div>
     ${o.reply ? `<div class="pm-block"><b>${ic('tool')}处置反馈${o.closed ? ` · 办结于 ${o.closed}` : ''}</b><p>${esc(o.reply)}</p></div>` : ''}
+    ${o.afterCheck ? `<div class="pm-block ${o.afterCheckPassed === false ? '' : 'ai'}"><b>${ic(o.afterCheckPassed === false ? 'alert' : 'check')}照片比对${o.afterCheckPassed === true ? '通过' : o.afterCheckPassed === false ? '未通过' : '需人工复核'} · ${esc(o.afterCheckEngine || '')}</b><p>${esc(o.afterCheck)}</p></div>` : ''}
     <div class="pm-score"><span>指标得分回写</span><span>整改前 <b>${o.scoreBefore}</b></span><span class="arw">${ic('arrow-right')}</span><span>整改后 <b>${o.scoreAfter}</b></span><span>${o.status === '待复评' ? `· 复评剩 ${o.confirmDays} 天` : o.status === '已办结' ? '· 已完成居民确认' : '· 办结并经居民确认后生效'}</span></div>
     <div class="pm-foot">${o.status === '办理中' ? `<button type="button" class="btn btn-primary btn-sm" data-w-closefrom="${o.id}">${ic('camera')}拍照办结</button>` : ''}<button type="button" class="btn btn-outline btn-sm" data-pm-close="1">关闭</button></div>
   `);
