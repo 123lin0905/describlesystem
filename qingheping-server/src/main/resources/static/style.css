@@ -1945,7 +1945,6 @@ input[type=range].range::-webkit-slider-thumb{-webkit-appearance:none;width:16px
 .kb-code{white-space:nowrap;flex:none}
 .kb-top{min-width:0}
 .kb-top .tag{white-space:nowrap}
-.kb-top .tag:last-child{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hm-row{grid-template-columns:156px repeat(6,minmax(0,1fr))}
 
 /* 大屏 · 全区治理态势 */
@@ -2001,3 +2000,11 @@ input[type=range].range::-webkit-slider-thumb{-webkit-appearance:none;width:16px
 .rank-req-row{display:grid;grid-template-columns:1fr 46px 46px 46px;align-items:center;font-size:12.5px;color:var(--t2)}
 .rank-req-row b{text-align:right;font-family:var(--font-num);font-weight:600;color:var(--ink)}
 .rank-req-row b.warn{color:#D9622B}
+
+/* 指标配置：右侧编辑区与左侧指标树等高，超出部分在卡内滚动 */
+.ind-layout>.card:nth-child(2){height:0;min-height:100%;overflow:hidden}
+.ind-layout>.card:nth-child(2)>.card-b{flex:1;min-height:0;overflow-y:auto}
+/* 社区管理：16 项指标条形图撑满卡片高度 */
+.cm-board>.card>.card-b{flex:1;display:flex;flex-direction:column}
+.cm-board .bars-fill{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.vset{position:relative}.vtop{position:absolute;left:50%;transform:translateX(-50%);font-family:var(--font-num);font-size:11px;font-weight:600;color:#6D4FD8;white-space:nowrap}

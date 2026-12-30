@@ -704,10 +704,10 @@ function kanbanCard(o) {
   }
   const prog = o.status === '办理中' ? `<div class="kb-prog"><i style="width:${Math.max(12, Math.min(92, 100 - rem / (o.remaining || 1) * 100))}%"></i></div>` : '';
   return `<div class="kb-card ${o.urgent === '紧急' && o.status !== '已办结' ? 'urgent' : ''}" data-order="${o.id}">
-    <div class="kb-top"><span class="kb-code">${o.id}</span>${o.urgent === '紧急' && o.status !== '已办结' ? '<span class="tag tag-coral">紧急</span>' : ''}<span class="tag tag-gray" style="margin-left:auto">${it.code} ${it.name}</span></div>
+    <div class="kb-top"><span class="kb-code">${o.id}</span>${o.urgent === '紧急' && o.status !== '已办结' ? '<span class="tag tag-coral">紧急</span>' : ''}</div>
     <h4>${esc(o.loc)}</h4>
     <div class="kb-loc">${ic('pin')}${c.short}社区 · ${o.grid}</div>
-    <div class="kb-tags">${statusTag(o.status)}<span class="tag tag-gray">${o.source.startsWith('EV') ? '居民随手拍' : o.source}</span>${o.careNote ? `<span class="tag mood-care" title="${esc(o.careNote)}">${ic('users')}关爱优先</span>` : ''}</div>
+    <div class="kb-tags">${statusTag(o.status)}<span class="tag tag-gray">${it.code} ${it.name}</span><span class="tag tag-gray">${o.source.startsWith('EV') ? '居民随手拍' : o.source}</span>${o.careNote ? `<span class="tag mood-care" title="${esc(o.careNote)}">${ic('users')}关爱优先</span>` : ''}</div>
     ${prog}
     <div class="kb-foot">${timeHtml}<span>${o.owner} · ${o.urgent}</span></div>
   </div>`;
@@ -1228,7 +1228,7 @@ function renderCadmin() {
         <div class="notice mt-12 cm-score-note">${ic('shield', 'ic-16')}<div>社区是被评价方：只能查看得分，不能修改。客观数据请在「数据填报」提交，由区级总评端审核后折算。</div></div>
       </div>
     </div>
-    <div class="card"><div class="card-h"><div><div class="card-title">16 项客观指标 · 本社区 vs 区均</div><div class="card-sub">按得分升序 · 橙色竖线为区均</div></div></div><div class="card-b"><div class="bars">${bars}</div></div></div>
+    <div class="card"><div class="card-h"><div><div class="card-title">16 项客观指标 · 本社区 vs 区均</div><div class="card-sub">按得分升序 · 橙色竖线为区均</div></div></div><div class="card-b"><div class="bars bars-fill">${bars}</div></div></div>
   </div>`;
   /* 2 整改任务 */
   const stTag = { '待反馈': 'tag-amber', '已反馈': 'tag-sky', '已确认': 'tag-green', '退回': 'tag-coral' };
@@ -1429,7 +1429,8 @@ function renderAnalysis() {
     return `<div class="vgroup"><div class="vset">
       <div class="vbar" style="height:${h(c.obj)}%;background:linear-gradient(180deg,#2CC4B2,#0E9E8C)" title="${c.name} 客观 ${c.obj}"></div>
       <div class="vbar" style="height:${h(c.sat)}%;background:linear-gradient(180deg,#6FA8FB,#3B82F6)" title="${c.name} 满意度 ${c.sat}"></div>
-      <div class="vbar" style="height:${h(c.comp)}%;background:linear-gradient(180deg,#B49BF8,#8B5CF6)" title="${c.name} 综合 ${c.comp}"><span>${c.comp.toFixed(1)}</span></div>
+      <div class="vbar" style="height:${h(c.comp)}%;background:linear-gradient(180deg,#B49BF8,#8B5CF6)" title="${c.name} 综合 ${c.comp}"></div>
+      <span class="vtop" style="bottom:calc(${Math.max(h(c.obj), h(c.sat), h(c.comp))}% + 5px)">${c.comp.toFixed(1)}</span>
     </div><b>${c.short}</b></div>`;
   }).join('');
 
