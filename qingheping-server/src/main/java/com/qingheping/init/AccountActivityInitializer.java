@@ -188,6 +188,12 @@ public class AccountActivityInitializer implements CommandLineRunner {
         ensureAccount("zhanghai@hhc", "张海", "worker", "物业人员", "123456", "hhc", "张");
         /* 预置示例居民：便于直接登录演示；其余居民均通过居民端自助注册 */
         ensureAccount("13800006621", "李慧", "resident", "荷花池社区居民", "123456", "hhc", "李");
+        /* 其余五个社区各内置一名居民（不在登录页展示，供各社区端测试） */
+        ensureAccount("13800006601", "赵敏", "resident", "高笋塘社区居民", "123456", "gst", "赵");
+        ensureAccount("13800006602", "孙磊", "resident", "奥林社区居民", "123456", "al", "孙");
+        ensureAccount("13800006603", "周婷", "resident", "跃进社区居民", "123456", "yj", "周");
+        ensureAccount("13800006604", "吴刚", "resident", "新桥社区居民", "123456", "xq", "吴");
+        ensureAccount("13800006605", "郑丽", "resident", "工人村社区居民", "123456", "hg", "郑");
     }
 
     private void ensureAccount(String account, String name, String role, String roleLabel,
