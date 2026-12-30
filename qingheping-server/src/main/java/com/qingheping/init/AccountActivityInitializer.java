@@ -120,6 +120,9 @@ public class AccountActivityInitializer implements CommandLineRunner {
             /* 三端调整（2026-12）：工作人员端统一受理全部社区；社区端合并居民与社区管理员 */
             boolean staleWorker = !cur.path("worker").path("desc").asText("").contains("全部社区");
             boolean staleResident = !cur.path("resident").path("desc").asText("").contains("社区管理员");
+            /* 2026-12-30 文案调整：去掉演示口吻与写死的识别示例 */
+            boolean staleCopy = cfg.getJsonValue().contains("演示账号") || cfg.getJsonValue().contains("AI 置信度") || cfg.getJsonValue().contains("AI 结构化");
+            if (staleCopy) legacy = true;
             if (!legacy && !staleAdmin && !staleWorker && !staleResident) return;
             JsonNode root;
             try (InputStream in = new ClassPathResource("seed/seed.json").getInputStream()) {

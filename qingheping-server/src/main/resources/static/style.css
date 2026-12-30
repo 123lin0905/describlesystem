@@ -1996,3 +1996,8 @@ input[type=range].range::-webkit-slider-thumb{-webkit-appearance:none;width:16px
 .cm-parts i u{display:block;height:100%;background:linear-gradient(90deg,#5AD4C3,#0E9E8C)}
 .cm-score-note{margin-top:auto !important}
 .cm-score .cm-parts{margin-bottom:12px}
+#dashRank{display:flex;flex-direction:column;flex:1}
+.rank-req{display:flex;flex-direction:column;gap:6px}
+.rank-req-row{display:grid;grid-template-columns:1fr 46px 46px 46px;align-items:center;font-size:12.5px;color:var(--t2)}
+.rank-req-row b{text-align:right;font-family:var(--font-num);font-weight:600;color:var(--ink)}
+.rank-req-row b.warn{color:#D9622B}

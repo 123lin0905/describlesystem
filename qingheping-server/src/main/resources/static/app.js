@@ -326,8 +326,8 @@ function renderInsight() {
   const satRank = [...COMMUNITIES].sort((a, b) => b.sat - a.sat);
   const topSatRank = satRank.findIndex(c => c.id === top.id) + 1;
   const c1 = COMMUNITIES.map(c => ({ c, v: c.ind.C1 })).sort((a, b) => a.v - b.v)[0];
-  $('#dashInsight').innerHTML = `<span class="ib-ic">${ic('sparkles', 'ic-16')}</span>
-    <div><b>3 条重点提示</b>&nbsp;·&nbsp;指标层面「${lowest.name}」区均 ${lowest.mean.toFixed(1)} 分最低；${top.short}社区综合第 1（${top.comp.toFixed(1)}），客观 ${top.obj.toFixed(1)}、满意度 ${top.sat.toFixed(1)}（第 ${topSatRank}）；${last.short}社区综合 ${last.comp.toFixed(1)} 分居末位（${last.grade}），其中${c1.c.short}社区基本公共服务仅 ${c1.v} 分。</div>
+  $('#dashInsight').innerHTML = `<span class="ib-ic">${ic('info', 'ic-16')}</span>
+    <div><b>本期提示</b>&nbsp;·&nbsp;「${lowest.name}」区均 ${lowest.mean.toFixed(1)} 分，为 16 项中最低；${top.short}综合第 1（${top.comp.toFixed(1)}），但满意度 ${top.sat.toFixed(1)} 排第 ${topSatRank}；${last.short}综合 ${last.comp.toFixed(1)} 分居末位；基本公共服务最低的是${c1.c.short}（${c1.v} 分）。</div>
     <button class="btn-text" data-com-go="${last.id}">查看社区画像${ic('arrow-right', 'ic-14')}</button>`;
 }
 
@@ -463,7 +463,14 @@ function renderRank() {
   CHAPTERS.forEach(ch => {
     html += `<div class="ch-avg-row"><span>${ch.name}</span><div class="bar"><i style="width:${(CH_AVG[ch.key] - 60) / 40 * 100}%;background:${ch.color}"></i></div><b>${CH_AVG[ch.key].toFixed(1)}</b></div>`;
   });
-  html += `</div><div class="db-legend" style="margin-top:14px;padding-top:11px"><span><i style="background:#0E9E8C"></i>优秀 ≥85</span><span><i style="background:#3B82F6"></i>良好 75—85</span><span><i style="background:#EFA13B"></i>合格 60—75</span></div>`;
+  html += `</div><div class="rank-divider"><span>本期诉求</span><span>上报 / 在办 / 办结</span></div><div class="rank-req">`;
+  COMMUNITIES.forEach(c => {
+    const ev = evals.filter(e => e.cid === c.id).length;
+    const os = orders.filter(o => o.cid === c.id);
+    const open = os.filter(o => o.status !== '已办结').length, done = os.length - open;
+    html += `<div class="rank-req-row"><span>${c.short}</span><b>${ev}</b><b class="${open ? 'warn' : ''}">${open}</b><b>${done}</b></div>`;
+  });
+  html += `</div><div class="db-legend" style="margin-top:auto;padding-top:11px"><span><i style="background:#0E9E8C"></i>优秀 ≥85</span><span><i style="background:#3B82F6"></i>良好 75—85</span><span><i style="background:#EFA13B"></i>合格 60—75</span></div>`;
   $('#dashRank').innerHTML = html;
 }
 
@@ -472,6 +479,7 @@ function renderDashEvals() {
   let list = evals.slice();
   if (tab === 'neg') list = list.filter(e => e.pol < 0);
   if (tab === 'review') list = list.filter(e => e.status === '待复核');
+  const foot = document.querySelector('#dashEvals + .card-foot span'); if (foot) foot.textContent = `仅展示最新 6 条 · 共 ${evals.length} 条评价记录`;
   list = list.slice(0, 6);
   if (!list.length) { $('#dashEvals').innerHTML = `<div class="empty">${ic('doc')}暂无符合条件的评价</div>`; return; }
   $('#dashEvals').innerHTML = list.map(e => {
@@ -612,7 +620,7 @@ function renderEvalDetail() {
         <div class="s-row"><span class="k">情感极性</span><span class="v">${polTag(e.pol)}</span></div>
       </div>
       ${moodBlock(e.mood)}
-      <div class="ai-suggest mt-12">${ic('sparkles', 'ic-16')}<div><b>处置建议：</b>${esc(e.suggest)}</div></div>
+      <div class="ai-suggest mt-12">${ic('tool', 'ic-16')}<div><b>处置建议：</b>${esc(e.suggest)}</div></div>
       <div class="sec-label">评价信息</div>
       <div class="meta-grid">
         <div><span>所属社区</span><b>${c.name}</b></div>
@@ -723,7 +731,7 @@ function openWorkOrder(id) {
 }
 function flowOf(o) {
   const steps = [];
-  steps.push({ t: o.created, title: '评价上报 / 工单生成', desc: `来源：${o.source.startsWith('EV') ? '居民评价 ' + o.source : o.source}；AI 识别为「${o.aiScene}」，置信度 ${o.aiConf.toFixed(2)}。`, who: '系统自动', st: 'done' });
+  steps.push({ t: o.created, title: '评价上报 / 工单生成', desc: `来源：${o.source.startsWith('EV') ? '居民评价 ' + o.source : o.source}；识别为「${o.aiScene}」，置信度 ${o.aiConf.toFixed(2)}。`, who: '系统自动', st: 'done' });
   steps.push({ t: o.created, title: '自动分派责任单位', desc: `按社区与指标规则分派至 ${o.unit}（${o.owner}）。`, who: '青禾评分派引擎', st: 'done' });
   if (o.accepted) {
     steps.push({ t: o.accepted, title: '责任单位接单', desc: `${o.owner} 已接单，进入现场处置。`, who: o.owner, st: 'done' });
@@ -781,8 +789,8 @@ function renderWorkOrderDetail(o) {
           </div>
           <div class="sec-label">居民原始描述</div>
           <div class="quote"><p>${esc(o.rawText)}</p></div>
-          <div class="sec-label">AI 识别结论</div>
-          <div class="ai-suggest">${ic('sparkles', 'ic-16')}<div><b>${o.aiScene}</b> · 置信度 ${o.aiConf.toFixed(2)}<br>建议：${esc(o.aiSuggest)}</div></div>
+          <div class="sec-label">识别结论</div>
+          <div class="ai-suggest">${ic('tool', 'ic-16')}<div><b>${o.aiScene}</b> · 置信度 ${o.aiConf.toFixed(2)}<br>建议：${esc(o.aiSuggest)}</div></div>
           ${o.reply ? `<div class="sec-label">处置回复</div><div class="ai-suggest" style="background:#F4FAF9;border-color:var(--line)">${ic('edit', 'ic-16')}<div>${esc(o.reply)}</div></div>` : ''}
           <div class="sec-label" style="margin-top:18px">处置时间轴</div>
           <div class="tl">${tl}</div>
@@ -1064,7 +1072,7 @@ function renderCommunity() {
           <div class="card-h"><div><div class="card-title">Top3 短板与整改建议</div><div class="card-sub">按相对区均偏差排序</div></div></div>
           <div class="card-b">
             ${weak.map((w, i) => `<div class="issue"><span class="no">${i + 1}</span><div class="issue-body"><h4>${w.code} ${w.name}<span class="tag tag-gray">权重 ${w.weight} 分</span></h4><p>得分 ${w.score}，区均 ${w.mean}，偏差 ${w.gap > 0 ? '+' : ''}${w.gap}</p></div><span class="issue-score">${w.score}</span></div>`).join('')}
-            <div class="advice mt-12">${ic('sparkles', 'ic-16')}<div><b>整改建议：</b>${ADVICE_MAP[weak[0].code]} 同时关注满意度最低的「${lowSat.name}」（${lowSat.v} 分，区均 ${lowSat.avg}）。</div></div>
+            <div class="advice mt-12">${ic('target', 'ic-16')}<div><b>整改建议：</b>${ADVICE_MAP[weak[0].code]} 同时关注满意度最低的「${lowSat.name}」（${lowSat.v} 分，区均 ${lowSat.avg}）。</div></div>
             <div class="advice">${ic('star', 'ic-16')}<div><b>可保持优势：</b>${strong.map(s => `${s.name}（${s.score}，高于区均 ${s.gap}）`).join('、')}。</div></div>
           </div>
         </div>
@@ -1116,7 +1124,7 @@ function rsMoodNow() {
   const box = $('#rsMood'), ta = $('#rsText'); if (!box || !ta) return;
   const text = ta.value.trim(); if (!text) { box.innerHTML = ''; return; }
   const seq = ++__moodSeq;
-  if (!box.innerHTML.trim()) box.innerHTML = `<span class="adot">${ic('sparkles')}</span><div><b>情绪识别中…</b><span>正在分析情绪与关爱对象</span></div>`;
+  if (!box.innerHTML.trim()) box.innerHTML = `<span class="adot">${ic('target')}</span><div><b>情绪识别中…</b><span>正在分析情绪与关爱对象</span></div>`;
   apiSend('POST', '/api/emotion/analyze', { text }).then(m => {
     if (seq !== __moodSeq || !$('#rsMood')) return;
     $('#rsMood').innerHTML = `<span class="adot" style="background:${(MOOD_COLOR[m.emotion] || '#5B9BF8')}1F;color:${MOOD_COLOR[m.emotion] || '#5B9BF8'}">${ic('users')}</span>
@@ -1128,9 +1136,9 @@ function rsMoodNow() {
 let __recTimer = 0, __recSeq = 0;
 function rsRecHtml() {
   const r = state.resident, x = r.rec;
-  if (!x) return `<span class="adot">${ic('sparkles')}</span><div><b>问题识别</b><span>填写描述或上传照片后自动识别问题类型和对应指标</span></div>`;
-  if (x.loading) return `<span class="adot">${ic('sparkles')}</span><div><b>识别中…</b><span>${(r.photos || []).length ? '正在结合照片和描述判断' : '正在根据描述判断'}</span></div>`;
-  return `<span class="adot">${ic('sparkles')}</span><div><b>${esc(x.scene)} → ${x.ind} ${esc(x.indName || '')} · 风险${x.risk} · 把握 ${Math.round(x.conf * 100)}%</b>
+  if (!x) return `<span class="adot">${ic('target')}</span><div><b>问题识别</b><span>填写描述或上传照片后自动识别问题类型和对应指标</span></div>`;
+  if (x.loading) return `<span class="adot">${ic('target')}</span><div><b>识别中…</b><span>${(r.photos || []).length ? '正在结合照片和描述判断' : '正在根据描述判断'}</span></div>`;
+  return `<span class="adot">${ic('target')}</span><div><b>${esc(x.scene)} → ${x.ind} ${esc(x.indName || '')} · 风险${x.risk} · 把握 ${Math.round(x.conf * 100)}%</b>
     <span>${esc(x.ai || '')}${x.suggest ? ' 建议：' + esc(x.suggest) : ''}<i style="font-style:normal;opacity:.65"> · ${esc(x.engine || '')}</i></span></div>`;
 }
 function rsRecLater(delay) { clearTimeout(__recTimer); __recTimer = setTimeout(rsRecNow, delay == null ? 1200 : delay); }
@@ -1314,7 +1322,7 @@ function renderCadmin() {
   el.innerHTML = `
   <div class="cm-kpis">
     <div><span>${ic('flag')}待反馈整改任务</span><b>${pendTasks}</b></div>
-    <div><span>${ic('clip')}本社区未办结诉求</span><b>${orders.filter(o => o.cid === cid && o.status !== '已办结').length + evals.filter(e => e.cid === cid && !e.order && (e.status === '待立案' || e.status === '待复核')).length}</b></div>
+    <div><span>${ic('clip')}本社区未办结诉求</span><b>${openReq}</b></div>
     <div><span>${ic('users')}关爱对象 / 待巡访</span><b>${d.care.length}<small> / ${overdueCare}</small></b></div>
     <div><span>${ic('alert')}待建档关爱线索</span><b>${d.careLeads.length}</b></div>
   </div>
@@ -1479,7 +1487,7 @@ function renderAnalysis() {
     <div class="card ana-card"><div class="card-h"><div><div class="card-title">分类型对比</div><div class="card-sub">按系统排名组归类 · 组内简单平均</div></div></div>
       <div class="card-b"><div class="vbars">${chart2}</div>
       <div class="vlegend"><span><i style="background:#0E9E8C"></i>客观</span><span><i style="background:#3B82F6"></i>满意度</span><span><i style="background:#8B5CF6"></i>综合</span></div>
-      <div class="ai-suggest mt-12">${ic('sparkles', 'ic-16')}<div>老旧院落类（新桥、工人村、荷花池）客观均分 ${groups[2].obj.toFixed(1)}，满意度却达 ${groups[2].sat.toFixed(1)}；商品房类客观 ${groups[0].obj.toFixed(1)} 领先，满意度 ${groups[0].sat.toFixed(1)} 反而垫底，呈现明显的「硬件—体感」倒挂。</div></div></div></div>
+      <div class="ai-suggest mt-12">${ic('info', 'ic-16')}<div>老旧院落类（新桥、工人村、荷花池）客观均分 ${groups[2].obj.toFixed(1)}，满意度却达 ${groups[2].sat.toFixed(1)}；商品房类客观 ${groups[0].obj.toFixed(1)} 领先，满意度 ${groups[0].sat.toFixed(1)} 反而垫底，呈现明显的「硬件—体感」倒挂。</div></div></div></div>
     <div class="card ana-card"><div class="card-h"><div><div class="card-title">十六项指标短板排行</div><div class="card-sub">区均得分升序 · 橙色为低于综合区均的指标</div></div></div>
       <div class="card-b">${chart3}</div></div>
     <div class="card ana-card"><div class="card-h"><div><div class="card-title">客观—满意度四象限</div><div class="card-sub">横轴客观得分，纵轴满意度得分 · 点内数字为 客观/满意度</div></div></div>
@@ -1551,7 +1559,7 @@ function buildReport(tpl) {
     <div class="pill-grid"><div class="pill-stat"><span>综合均分</span><b>${AVG.comp.toFixed(1)}<em>分</em></b></div><div class="pill-stat"><span>客观均分</span><b>${AVG.obj.toFixed(1)}<em>分</em></b></div><div class="pill-stat"><span>满意度均分</span><b>${AVG.sat.toFixed(1)}<em>分</em></b></div><div class="pill-stat"><span>待处理工单</span><b>${pendingCount()}<em>单</em></b></div></div>
     <p>总榜依次为：${COMMUNITIES.map(c => `${c.name.replace('社区', '')} ${c.comp.toFixed(1)}（${c.grade}）`).join('、')}。<strong>${topC.name}</strong>以 ${topC.comp.toFixed(1)} 分居首（客观本底 ${topC.obj.toFixed(1)}、满意度 ${topC.sat.toFixed(1)}）；<strong>${lastC.name}</strong>综合 ${lastC.comp.toFixed(1)} 分居末位，等级「${lastC.grade}」。综合分随满意度提交、工单处置与活动报名实时变化。</p>
     <h2>二、三章与十六项指标表现</h2>
-    <p>三章区均分别为：发展 <strong>${CH_AVG.A.toFixed(1)}</strong>、治理 <strong>${CH_AVG.B.toFixed(1)}</strong>、服务 <strong>${CH_AVG.C.toFixed(1)}</strong>，发展章相对偏弱。16 项指标中，「${d.highest.name}」区均最高（${d.highest.mean.toFixed(1)}），「${d.lowest[0].name}」最低（${d.lowest[0].mean.toFixed(1)}），其次为「${d.lowest[1].name}」（${d.lowest[1].mean.toFixed(1)}）和「${d.lowest[2].name}」（${d.lowest[2].mean.toFixed(1)}）。权重最高的「基本公共服务」（12 分）区均 ${indMean('C1').toFixed(1)} 分，其中${worstC1.c.name}仅 ${worstC1.v} 分，为全部社区×指标中的最低值。</p>
+    <p>三章区均分别为：发展 <strong>${CH_AVG.A.toFixed(1)}</strong>、治理 <strong>${CH_AVG.B.toFixed(1)}</strong>、服务 <strong>${CH_AVG.C.toFixed(1)}</strong>，${['A', 'B', 'C'].sort((x, y) => CH_AVG[x] - CH_AVG[y]).map(k => ({ A: '发展', B: '治理', C: '服务' })[k])[0]}章相对偏弱。16 项指标中，「${d.highest.name}」区均最高（${d.highest.mean.toFixed(1)}），「${d.lowest[0].name}」最低（${d.lowest[0].mean.toFixed(1)}），其次为「${d.lowest[1].name}」（${d.lowest[1].mean.toFixed(1)}）和「${d.lowest[2].name}」（${d.lowest[2].mean.toFixed(1)}）。权重最高的「基本公共服务」（${(IND_MAP.C1 || {}).weight} 分）区均 ${indMean('C1').toFixed(1)} 分，其中${worstC1.c.name}仅 ${worstC1.v} 分，为全部社区×指标中的最低值。</p>
     <h2>三、满意度六微指数</h2>
     <p>六微指数区均依次为：${satLine}。${(() => {
       const lo = d.sats[0], hi = d.sats[d.sats.length - 1];
@@ -1562,12 +1570,22 @@ function buildReport(tpl) {
       return `其中「${lo.name}」区均 ${lo.mean.toFixed(1)} 分最低、「${hi.name}」${hi.mean.toFixed(1)} 分最高；社区间差异最突出的是「${idx.name}」（${idx.min.c.short} ${idx.min.v} 分 — ${idx.max.c.short} ${idx.max.v} 分，极差 ${idx.spread} 分）。`;
     })()}满意度短板更多体现为结构性不均衡，而非整体偏低。</p>
     <h2>四、三条主要问题及证据</h2>
-    <div class="report-issue"><h4><code>01</code>${worstC1.c.name}：基本公共服务 ${worstC1.v} 分，服务供给时段不足</h4><p>日间照料中心助餐仅中午开放 1 小时，AI 识别证据 EV202612190037 置信度 0.78，已转工单 WO20261219-0033 并完成晚餐时段增设；同时市场北侧垃圾满溢（EV202612210012，置信度 0.90）反映 A3 生态优化仅 69 分。</p></div>
-    <div class="report-issue"><h4><code>02</code>工人村社区：形态改善 70 分，楼道堆物占用消防通道</h4><p>3 号院 2 单元楼道纸箱、旧家具堆放，AI 识别置信度 0.86，已生成紧急工单 WO20261221-0039；B5 智治 72 分，安防摄像头仅覆盖主出入口，后侧存在盲区。</p></div>
-    <div class="report-issue"><h4><code>03</code>新桥社区：文态塑造与综治均为 69 分</h4><p>文明实践站周末开放时段不足，居民预约困难（已办结并复评，拟回写 +2 分）；综治方面地下车库消防通道占用反复发生。新桥满意度 80.1 分居第 2，体感优于硬件，但客观短板需要项目化补齐。</p></div>
+    ${(() => {
+      const pairs = [];
+      COMMUNITIES.forEach(c => INDICATORS.forEach(it => pairs.push({ c, it, v: c.ind[it.code], gap: c.ind[it.code] - indMean(it.code) })));
+      pairs.sort((x, y) => x.gap - y.gap);
+      const picked = [], used = new Set();
+      for (const p of pairs) { if (used.has(p.c.id)) continue; used.add(p.c.id); picked.push(p); if (picked.length === 3) break; }
+      return picked.map((p, i) => {
+        const evs = evals.filter(e => e.cid === p.c.id && e.ind === p.it.code).sort((a, b) => (b.time || '').localeCompare(a.time || ''));
+        const ev = evs[0], o = ev && ev.order ? orders.find(x => x.id === ev.order) : null;
+        const evid = ev ? `本期相关居民上报 ${evs.length} 条，最近一条 ${ev.id}（${esc(ev.loc)}）：“${esc((ev.text || '').slice(0, 40))}${(ev.text || '').length > 40 ? '…' : ''}”${o ? `，已转工单 ${o.id}，当前${o.status}` : `，${ev.status}`}。` : '本期暂无相关居民上报，建议安排现场核验。';
+        return `<div class="report-issue"><h4><code>0${i + 1}</code>${p.c.name}：${p.it.name} ${p.v} 分，低于区均 ${Math.abs(p.gap).toFixed(1)} 分</h4><p>${evid}</p></div>`;
+      }).join('');
+    })()}
     <h2>五、整改建议与下季度重点</h2>
     <ol class="report-ol">
-      <li><strong>抓权重最高的短板：</strong>围绕「基本公共服务」12 分与「形态改善」10 分，建立老旧院落改造、无障碍与适老化、助餐时段延长三张项目清单，明确责任单位与完成时限。</li>
+      <li><strong>抓权重最高的短板：</strong>围绕「基本公共服务」${(IND_MAP.C1 || {}).weight} 分与「形态改善」${(IND_MAP.A1 || {}).weight} 分，建立老旧院落改造、无障碍与适老化、助餐时段延长三张项目清单，明确责任单位与完成时限。</li>
       <li><strong>补「硬件强、体感弱」的落差：</strong>高笋塘、奥林重点提升健康、便利、活力等满意度低位项，把客观达标转化为居民可感知的服务场景。</li>
       <li><strong>把评价闭环跑通：</strong>待响应工单 ${orders.filter(o => o.status === '待响应').length} 单（其中紧急 ${orders.filter(o => o.status === '待响应' && o.urgent === '紧急').length} 单）须按 2 小时 / 24 小时时限接单；待复评工单 ${orders.filter(o => o.status === '待复评').length} 单按时回访，整改后照片比对并经居民复评后再回写指标分。</li>
       <li><strong>先核数据再排名：</strong>各社区通过「数据填报」补齐客观原始值，区级审核后再对外发布正式评价结果。</li>
@@ -2369,8 +2387,13 @@ function syncLoginClient() {
   setHTML('#loginH1', c.title);
   set('#loginP', c.desc);
   setHTML('#loginPoints', c.points.map(t => `<span><svg class="ic"><use href="#i-check"></use></svg>${t}</span>`).join(''));
-  set('#lvAiTitle', c.lvAi[0]); set('#lvAiSub', c.lvAi[1]);
-  set('#lvWoTitle', c.lvWo[0]); set('#lvWoSub', c.lvWo[1]);
+  /* 登录页右侧两张小卡取真实的最新上报与最新工单 */
+  const lastEv = (typeof evals !== 'undefined' && evals.length) ? [...evals].sort((a, b) => (b.time || '').localeCompare(a.time || ''))[0] : null;
+  const lastWo = (typeof orders !== 'undefined' && orders.length) ? [...orders].sort((a, b) => (b.created || '').localeCompare(a.created || ''))[0] : null;
+  if (lastEv) { set('#lvAiTitle', `最新上报 · ${lastEv.scene || '居民反映'}`); set('#lvAiSub', `${(COM_MAP[lastEv.cid] || {}).short || ''} · ${lastEv.ind} ${(IND_MAP[lastEv.ind] || {}).name || ''} · ${lastEv.status}`); }
+  else { set('#lvAiTitle', '暂无上报'); set('#lvAiSub', '居民上报后在这里显示'); }
+  if (lastWo) { set('#lvWoTitle', `工单 ${lastWo.id} · ${lastWo.status}`); set('#lvWoSub', `${lastWo.urgent || ''} · ${(COM_MAP[lastWo.cid] || {}).short || ''}社区 · ${lastWo.owner || ''}`); }
+  else { set('#lvWoTitle', '暂无工单'); set('#lvWoSub', '核实转办后生成'); }
   const acc = $('#loginAccount'); if (acc) acc.value = c.account;
   const pwd = $('#loginPwd'); if (pwd) pwd.value = c.pwd;
   const cap = $('#loginCaptcha'); if (cap) cap.value = '';
@@ -2744,7 +2767,7 @@ function renderResident() {
     <div class="rw-hero-l">
       <span class="rw-eyebrow"><i></i>2026 年第四季度 · ${esc(c.short)}社区端</span>
       <h2>${esc(r.name || '居民')}，${greet}<span>${esc(c.name)} · ${isCadmin() ? '社区管理员' : '居民'}</span></h2>
-      <p>这里是${esc(c.short)}社区的社区端：查看本社区综合评分与全区排名，随手拍身边的问题、给社区治理打星、报名社区活动——您的每一次上报与评价都会写入本社区总评，由区里的工作人员跟进处置，办结后请您确认。</p>
+      <p>可以在这里看${esc(c.short)}社区的评分和排名，上报身边的问题、给社区打分、报名活动。上报会由区里的工作人员跟进，办结后请您确认。</p>
       <div class="rw-hero-acts">
         <button type="button" class="btn btn-white btn-sm" data-r-scroll="rsRateCard">${ic('star')}填写满意度评价</button>
         <button type="button" class="btn btn-ghost-w btn-sm" data-r-scroll="rsReportCard">${ic('camera')}随手拍上报</button>
@@ -2775,7 +2798,7 @@ function renderResident() {
       <div class="card rw-card" id="rsReportCard">
         <div class="card-h">
           <div><div class="card-title">随手拍上报</div><div class="card-sub">拍照并描述问题，系统识别问题类型并归到对应的评价指标</div></div>
-          <span class="tag tag-teal">社区端 · 输入端</span>
+          
         </div>
         <div class="card-b rw-report">
           <div class="rw-photo">
@@ -2987,7 +3010,7 @@ function renderWorker() {
           <button type="button" class="btn btn-primary btn-sm" data-w-verify="${e.id}">${ic('check')}核实转工单</button>
         </div>
       </div>
-      ${open ? `<div class="ww-ev-body"><p>${esc(e.text)}</p><div class="ww-ev-ai">${ic('sparkles')}<span>${esc(aiLine)}</span></div></div>` : ''}
+      ${open ? `<div class="ww-ev-body"><p>${esc(e.text)}</p><div class="ww-ev-ai">${ic('target')}<span>${esc(aiLine)}</span></div></div>` : ''}
     </div>`;
   }).join('');
   /* 各社区待办分布 */
@@ -3035,7 +3058,7 @@ function renderWorker() {
           <div class="ww-flow-steps"><span><i>1</i>核实转办</span><em></em><span><i>2</i>接单响应</span><em></em><span><i>3</i>拍照办结</span><em></em><span><i>4</i>居民复评</span><em></em><span><i>5</i>回写社区总评</span></div>
         </div>
       </div>` : `
-      <div class="ww-subbar"><span class="ww-subnote">来自${w.cid ? esc(COM_MAP[w.cid].short) + '社区' : '全部社区'}的居民上报 · 点击一行展开原文与 AI 建议 · 核实成立后转工单</span></div>
+      <div class="ww-subbar"><span class="ww-subnote">来自${w.cid ? esc(COM_MAP[w.cid].short) + '社区' : '全部社区'}的居民上报 · 点击一行展开原文和处置建议，核实后转工单</span></div>
       <div class="card-b ww-evals">${evRows || '<div class="rw-empty">暂无待核实的上报</div>'}${pager(evList.length)}</div>`}
     </div>
     <div class="ww-side">
@@ -3131,7 +3154,7 @@ function openWorkerDetail(id) {
     ${pmPhotos(o.photos)}
     ${pmAfterPhotos(o.afterPhotos)}
     <div class="pm-block"><b>${ic('msg')}居民描述</b><p>${esc(o.rawText || '（无原始描述）')}</p></div>
-    <div class="pm-block ai"><b>${ic('sparkles')}识别结果 · 把握 ${(o.aiConf || 0).toFixed(2)}</b><p>${esc(o.aiScene || '')}${o.aiSuggest ? ' · 建议：' + esc(o.aiSuggest) : ''}</p></div>
+    <div class="pm-block ai"><b>${ic('tool')}识别结果 · 把握 ${(o.aiConf || 0).toFixed(2)}</b><p>${esc(o.aiScene || '')}${o.aiSuggest ? ' · 建议：' + esc(o.aiSuggest) : ''}</p></div>
     ${o.reply ? `<div class="pm-block"><b>${ic('tool')}处置反馈${o.closed ? ` · 办结于 ${o.closed}` : ''}</b><p>${esc(o.reply)}</p></div>` : ''}
     <div class="pm-score"><span>指标得分回写</span><span>整改前 <b>${o.scoreBefore}</b></span><span class="arw">${ic('arrow-right')}</span><span>整改后 <b>${o.scoreAfter}</b></span><span>${o.status === '待复评' ? `· 复评剩 ${o.confirmDays} 天` : o.status === '已办结' ? '· 已完成居民确认' : '· 办结并经居民确认后生效'}</span></div>
     <div class="pm-foot">${o.status === '办理中' ? `<button type="button" class="btn btn-primary btn-sm" data-w-closefrom="${o.id}">${ic('camera')}拍照办结</button>` : ''}<button type="button" class="btn btn-outline btn-sm" data-pm-close="1">关闭</button></div>
@@ -3169,7 +3192,7 @@ function renderCloseFlow() {
     <div class="pm-block"><b>${ic('edit')}处置回复（将同步给居民）</b>
       <textarea id="cwReply" class="cw-reply" maxlength="200" placeholder="说明整改处置情况…">${esc(s.reply || '')}</textarea>
     </div>
-    <div class="pm-block ai"><b>${ic('sparkles')}办结说明</b><p>至少上传 1 张整改后照片；提交后由视觉模型与居民原图比对并给出结论，工单进入 7 天居民复评期，指标分在居民确认后回写。</p></div>
+    <div class="pm-block ai"><b>${ic('info')}办结说明</b><p>至少上传 1 张整改后照片；提交后由视觉模型与居民原图比对并给出结论，工单进入 7 天居民复评期，指标分在居民确认后回写。</p></div>
     <div class="pm-foot">
       <button type="button" class="btn btn-outline btn-sm" data-pm-close="1">取消</button>
       <button type="button" class="btn btn-primary btn-sm" data-cw-confirm ${s.uploading ? 'disabled' : ''}>${ic('check')}${s.uploading ? '照片上传中…' : '提交办结并进入复评'}</button>
@@ -3229,11 +3252,11 @@ function openWorkerEval(evId) {
       <div><span>所属社区</span><b>${esc(c.name || '')}</b></div>
       <div><span>提交时间</span><b>${e.time}</b></div>
       <div><span>风险等级</span><b>${esc(e.risk)}</b></div>
-      <div><span>AI 场景判定</span><b>${esc(e.scene || '')}</b></div>
+      <div><span>问题类型</span><b>${esc(e.scene || '')}</b></div>
     </div>
     ${pmPhotos(e.photos)}
     <div class="pm-block"><b>${ic('msg')}居民原文</b><p>${esc(e.text)}</p></div>
-    <div class="pm-block ai"><b>${ic('sparkles')}识别结果 · 把握 ${e.conf.toFixed(2)}</b><p>${esc(aiLine)}</p></div>
+    <div class="pm-block ai"><b>${ic('target')}识别结果 · 把握 ${e.conf.toFixed(2)}</b><p>${esc(aiLine)}</p></div>
     <div class="pm-score"><span>核实口径</span><span>现场/电话核实后：<b>成立</b>→转工单处置；<b>不成立</b>→写明理由归档</span></div>
     <div class="pm-foot">${(e.status === '待复核' || e.status === '待立案') ? `<button type="button" class="btn btn-primary btn-sm" data-w-verify="${e.id}">${ic('check')}核实并转工单</button>` : ''}<button type="button" class="btn btn-outline btn-sm" data-pm-close="1">关闭</button></div>
   `);

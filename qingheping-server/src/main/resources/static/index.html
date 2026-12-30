@@ -170,7 +170,7 @@
           </div>
           <div class="head-actions">
             <button class="btn btn-outline" id="dashExportBtn"><svg class="ic"><use href="#i-download"></use></svg>导出数据</button>
-            <button class="btn btn-primary" id="dashReportBtn"><svg class="ic"><use href="#i-sparkles"></use></svg>生成季度报告</button>
+            <button class="btn btn-primary" id="dashReportBtn"><svg class="ic"><use href="#i-file"></use></svg>生成季度报告</button>
           </div>
         </div>
         <div class="insight-bar" id="dashInsight"></div>
@@ -464,7 +464,7 @@
         </div>
         <div class="set-layout">
           <div class="card"><div class="set-menu" id="setMenu">
-            <div class="set-item active" data-set="model"><svg class="ic"><use href="#i-sparkles"></use></svg>模型配置</div>
+            <div class="set-item active" data-set="model"><svg class="ic"><use href="#i-gear"></use></svg>模型配置</div>
             <div class="set-item" data-set="org"><svg class="ic"><use href="#i-building"></use></svg>组织与权限</div>
             <div class="set-item" data-set="threshold"><svg class="ic"><use href="#i-sliders"></use></svg>等级与阈值</div>
             <div class="set-item" data-set="logs"><svg class="ic"><use href="#i-doc"></use></svg>日志审计</div>
@@ -479,7 +479,7 @@
         <div class="page-head">
           <div>
             <h1>社区端 <span class="demo-pill">每个社区一个独立门户 · 居民 / 社区管理员同一入口</span></h1>
-            <p>本社区综合评价与排名 · 随手拍上报、满意度评价、活动报名、进度查询与办结确认 —— 社区管理员登录后另有「社区管理」功能</p>
+            <p>本社区综合评价与排名 · 随手拍上报、满意度评价、活动报名、进度查询与办结确认 社区管理员登录后另有「社区管理」功能</p>
           </div>
         </div>
         <div id="residentRoot"></div>
@@ -490,7 +490,7 @@
         <div class="page-head">
           <div>
             <h1>社区管理 <span class="demo-pill">社区端 · 社区管理员</span></h1>
-            <p>只管本社区：治理看板、整改任务、诉求跟踪、关爱台账、数据填报、居民管理（公告与活动在社区首页直接发布）—— 管理员是被评价方，不能修改任何得分与居民评价</p>
+            <p>只管本社区：治理看板、整改任务、诉求跟踪、关爱台账、数据填报、居民管理（公告与活动在社区首页直接发布），管理员是被评价方，不能修改任何得分与居民评价</p>
           </div>
         </div>
         <div id="cadminRoot"></div>
@@ -501,7 +501,7 @@
         <div class="page-head">
           <div>
             <h1>工作人员端 <span class="demo-pill">区级职能部门 / 街道 · 全区统一受理</span></h1>
-            <p>统一接收 6 个社区的居民上报 · 核实转办、接单处置、拍照办结、提醒复评 —— 关爱优先工单置顶，处置结果回写各社区总评</p>
+            <p>统一接收 6 个社区的居民上报 · 核实转办、接单处置、拍照办结、提醒复评 关爱工单优先，处置结果回写各社区总评</p>
           </div>
         </div>
         <div id="workerRoot"></div>
@@ -630,7 +630,7 @@
         <div class="ll-kicker">COMMUNITY GOVERNANCE EVALUATION</div>
         <span class="eyebrow" id="loginEyebrow">区级总评端 · 金牛区社区治理评价</span>
         <h1 id="loginH1">让每一条评价<br>都有<em>回音</em></h1>
-        <p id="loginP">多模态识别、指标化评价、工单化整改、复评闭环——用一套可信的口径，把社区治理的“体感”和“数据”对齐。</p>
+        <p id="loginP">定指标、定权重，汇总 6 个社区的综合得分与排名，按短板向社区下发整改任务、审核社区填报的数据。</p>
         <div class="login-points" id="loginPoints">
           <span><svg class="ic"><use href="#i-check"></use></svg>三章十六项客观指标</span>
           <span><svg class="ic"><use href="#i-check"></use></svg>满意度六微指数</span>
@@ -677,11 +677,11 @@
           </div>
           <div class="lv-card lv-ai">
             <span class="lv-ic"><svg viewBox="0 0 24 24"><path d="m12 4 1.7 4.3L18 10l-4.3 1.7L12 16l-1.7-4.3L6 10l4.3-1.7Z" fill="currentColor"/><path d="m18 14 .9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9Z" fill="currentColor" opacity=".65"/></svg></span>
-            <div class="lv-tx"><b id="lvAiTitle">AI 结构化 · 置信度 0.90</b><span id="lvAiSub">垃圾满溢 · 已映射 A3 生态优化</span><i><em style="width:72%"></em></i></div>
+            <div class="lv-tx"><b id="lvAiTitle">最新上报</b><span id="lvAiSub">—</span><i><em style="width:72%"></em></i></div>
           </div>
           <div class="lv-card lv-wo">
             <span class="lv-ic ok"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <div class="lv-tx"><b id="lvWoTitle">工单 WO20261221-0042 已分派</b><span id="lvWoSub">2 小时时限 · 荷花池市场环卫班组</span></div>
+            <div class="lv-tx"><b id="lvWoTitle">最新工单</b><span id="lvWoSub">—</span></div>
           </div>
         </div>
       </div>

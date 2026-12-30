@@ -182,7 +182,9 @@ public class EvaluationService {
 
         String defaultOwner = Map.of("gst", "林澜", "al", "王磊", "yj", "周宁", "xq", "李敏", "hg", "赵强", "hhc", "陈雪")
                 .getOrDefault(e.getCid(), "网格员");
-        String owner = body.get("owner") != null ? String.valueOf(body.get("owner")) : defaultOwner;
+        AuthSession who = AuthContext.require();
+        String owner = body.get("owner") != null ? String.valueOf(body.get("owner"))
+                : (who.isWorker() ? who.getName() : defaultOwner);
         String unit = body.get("unit") != null ? String.valueOf(body.get("unit")) : c.getName() + "居委会 · 责任网格";
         String grid = body.get("grid") != null ? String.valueOf(body.get("grid"))
                 : c.getShortName() + "社区网格 0" + ((e.getInd().charAt(1) - '0') % 4 + 1);
@@ -206,7 +208,7 @@ public class EvaluationService {
         for (WorkOrder o : orderRepo.findAll()) minSort = Math.min(minSort, o.getSortNo());
 
         WorkOrder o = new WorkOrder();
-        o.setId("WO20261221-" + String.format("%04d", maxSeq + 1));
+        o.setId("WO" + LocalDateTime.now().format(DAY) + "-" + String.format("%04d", maxSeq + 1));
         o.setCid(e.getCid());
         o.setLoc(e.getLoc());
         o.setInd(e.getInd());
