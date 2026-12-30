@@ -1223,7 +1223,7 @@ function renderCadmin() {
     <div class="card cm-score">
       <div class="card-h"><div><div class="card-title">本社区 Top3 短板与整改建议</div><div class="card-sub">${esc(c.short)}社区 · 综合 ${c.comp.toFixed(1)} 分 · 全区第 ${c.rank} / 6</div></div></div>
       <div class="card-b">
-        <div class="cm-weak">${weak.map((w, i) => `<div class="issue"><span class="no">${i + 1}</span><div class="issue-body"><h4>${w.code} ${w.name}<span class="tag tag-gray">权重 ${w.weight} 分</span></h4><p>得分 ${w.score}，低于区均 ${Math.abs(w.gap)} 分。${esc(ADVICE_MAP[w.code] || '')}</p></div></div>`).join('')}</div>
+        <div class="cm-weak">${weak.map((w, i) => `<div class="issue"><span class="no">${i + 1}</span><div class="issue-body"><h4>${w.code} ${w.name}<span class="tag tag-gray">权重 ${w.weight} 分</span></h4><p>得分 ${w.score}，${w.gap < 0 ? `低于区均 ${Math.abs(w.gap)} 分` : `高于区均 ${w.gap} 分，但在本社区 16 项中相对靠后`}。${esc(ADVICE_MAP[w.code] || '')}</p></div></div>`).join('')}</div>
         <div class="cm-parts">${[['客观本底', c.obj, '55%'], ['居民满意度', c.sat, '20%'], ['处置响应', c.live && c.live.parts.handle ? c.live.parts.handle.score : null, '15%'], ['活动参与', c.live && c.live.parts.act ? c.live.parts.act.score : null, '10%']].map(([n, v, w]) => `<div><span>${n}<em>${w}</em></span><b>${v == null ? '—' : Number(v).toFixed(1)}</b><i><u style="width:${v == null ? 0 : Math.max(4, Math.min(100, v))}%"></u></i></div>`).join('')}</div>
         <div class="notice mt-12 cm-score-note">${ic('shield', 'ic-16')}<div>社区是被评价方：只能查看得分，不能修改。客观数据请在「数据填报」提交，由区级总评端审核后折算。</div></div>
       </div>
@@ -1581,7 +1581,7 @@ function buildReport(tpl) {
         const evs = evals.filter(e => e.cid === p.c.id && e.ind === p.it.code).sort((a, b) => (b.time || '').localeCompare(a.time || ''));
         const ev = evs[0], o = ev && ev.order ? orders.find(x => x.id === ev.order) : null;
         const evid = ev ? `本期相关居民上报 ${evs.length} 条，最近一条 ${ev.id}（${esc(ev.loc)}）：“${esc((ev.text || '').slice(0, 40))}${(ev.text || '').length > 40 ? '…' : ''}”${o ? `，已转工单 ${o.id}，当前${o.status}` : `，${ev.status}`}。` : '本期暂无相关居民上报，建议安排现场核验。';
-        return `<div class="report-issue"><h4><code>0${i + 1}</code>${p.c.name}：${p.it.name} ${p.v} 分，低于区均 ${Math.abs(p.gap).toFixed(1)} 分</h4><p>${evid}</p></div>`;
+        return `<div class="report-issue"><h4><code>0${i + 1}</code>${p.c.name}：${p.it.name} ${p.v} 分，${p.gap < 0 ? '低于' : '高于'}区均 ${Math.abs(p.gap).toFixed(1)} 分</h4><p>${evid}</p></div>`;
       }).join('');
     })()}
     <h2>五、整改建议与下季度重点</h2>
